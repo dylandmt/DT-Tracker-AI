@@ -285,6 +285,7 @@ Future<void> initializeDependencies() async {
   sl.registerLazySingleton<TrackerBackendDataSource>(
     () => TrackerBackendDataSource(
       firebaseAuth: sl(),
+      preferences: sl(),
       baseUrl: EnvironmentConfig.apiBaseUrl,
     ),
   );

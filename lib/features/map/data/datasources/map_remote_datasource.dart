@@ -154,7 +154,7 @@ class MapRemoteDataSourceImpl implements MapRemoteDataSource {
     Map<String, Map<String, dynamic>> vehicleInfoCache = {};
 
     // First, get all vehicles with trackers
-    _vehiclesCollection
+    final vehicleSubscription = _vehiclesCollection
         .where('trackerId', isNull: false)
         .snapshots()
         .listen(
@@ -164,12 +164,19 @@ class MapRemoteDataSourceImpl implements MapRemoteDataSource {
               sub.cancel();
             }
             subscriptions.clear();
-            vehicleLocations.clear();
             vehicleInfoCache.clear();
 
-            if (vehiclesSnapshot.docs.isEmpty) {
-              controller.add([]);
-              return;
+            final linkedTrackers = {
+              for (final doc in vehiclesSnapshot.docs)
+                doc.id: doc.data()['trackerId'],
+            };
+            final previousCount = vehicleLocations.length;
+            vehicleLocations.removeWhere(
+              (id, location) => linkedTrackers[id] != location.trackerId,
+            );
+            if (previousCount != vehicleLocations.length ||
+                vehiclesSnapshot.docs.isEmpty) {
+              controller.add(vehicleLocations.values.toList());
             }
 
             // Cache vehicle info and subscribe to each tracker
@@ -216,6 +223,8 @@ class MapRemoteDataSourceImpl implements MapRemoteDataSource {
                           location;
                       controller.add(vehicleLocations.values.toList());
                     }
+                  } else if (vehicleLocations.remove(vehicleDoc.id) != null) {
+                    controller.add(vehicleLocations.values.toList());
                   }
                 },
                 onError: (error) {
@@ -238,10 +247,9 @@ class MapRemoteDataSourceImpl implements MapRemoteDataSource {
           },
         );
 
-    controller.onCancel = () {
-      for (final sub in subscriptions) {
-        sub.cancel();
-      }
+    controller.onCancel = () async {
+      await vehicleSubscription.cancel();
+      await Future.wait(subscriptions.map((sub) => sub.cancel()));
     };
 
     return controller.stream;

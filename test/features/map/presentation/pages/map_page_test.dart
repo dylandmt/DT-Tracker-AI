@@ -29,6 +29,43 @@ class _MockGeofenceBloc extends Mock implements GeofenceBloc {}
 class _MockSelectedVehicleCubit extends Mock implements SelectedVehicleCubit {}
 
 void main() {
+  test('removes selection and playback on tracker revocation', () async {
+    final repository = _MockMapRepository();
+    final bloc = MapBloc(
+      getVehicleLocations: GetVehicleLocations(repository),
+      watchVehicleLocations: WatchVehicleLocations(repository),
+      getTripHistory: GetTripHistory(repository),
+      getDayTripPoints: GetDayTripPoints(repository),
+    );
+    addTearDown(bloc.close);
+    final vehicle = VehicleLocationEntity(
+      vehicleId: 'vehicle',
+      vehicleName: 'Vehicle',
+      plateNumber: 'DEV',
+      trackerId: 'previous',
+      latitude: 10,
+      longitude: 20,
+      speed: 0,
+      battery: 80,
+      isOnline: true,
+      lastUpdate: DateTime.utc(2026),
+    );
+    final selected = bloc.stream.firstWhere(
+      (state) => state.hasSelectedVehicle,
+    );
+    bloc.add(SelectVehicle(vehicle));
+    await selected;
+
+    final cleared = bloc.stream.firstWhere(
+      (state) => !state.hasSelectedVehicle,
+    );
+    bloc.add(const LocationsUpdated([]));
+    final state = await cleared;
+    expect(state.tripHistory, isNull);
+    expect(state.tripPoints, isEmpty);
+    expect(state.playbackPosition, 0);
+  });
+
   testWidgets(
     'marker and list open details without a change in the active vehicle',
     (tester) async {

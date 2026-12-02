@@ -23,9 +23,11 @@ class StatisticsBloc extends Bloc<StatisticsEvent, StatisticsState> {
     StatisticsRequested event,
     Emitter<StatisticsState> emit,
   ) async {
+    ++_request;
     emit(
       state.copyWith(
         status: StatisticsStatus.loading,
+        clearStatistics: true,
         from: event.from,
         to: event.to,
         clearFailure: true,
@@ -34,7 +36,11 @@ class StatisticsBloc extends Bloc<StatisticsEvent, StatisticsState> {
     final vehicle = event.vehicle;
     if (vehicle == null) {
       emit(
-        state.copyWith(status: StatisticsStatus.empty, clearStatistics: true),
+        state.copyWith(
+          status: StatisticsStatus.empty,
+          clearStatistics: true,
+          clearSelectedVehicle: true,
+        ),
       );
       return;
     }

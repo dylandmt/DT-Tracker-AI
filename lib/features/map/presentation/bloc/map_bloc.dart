@@ -21,6 +21,7 @@ class MapBloc extends Bloc<MapEvent, MapState> {
 
   StreamSubscription? _locationsSubscription;
   Timer? _playbackTimer;
+  int _tripRequest = 0;
 
   MapBloc({
     required this.getVehicleLocations,
@@ -76,38 +77,48 @@ class MapBloc extends Bloc<MapEvent, MapState> {
   }
 
   void _onLocationsUpdated(LocationsUpdated event, Emitter<MapState> emit) {
-    // Update selected vehicle if it exists in the new locations
-    VehicleLocationEntity? updatedSelectedVehicle = state.selectedVehicle;
-    if (state.selectedVehicle != null) {
-      for (final v in event.locations) {
-        if (v.vehicleId == state.selectedVehicle!.vehicleId) {
-          updatedSelectedVehicle = v; // VehicleLocationModel is a subtype
-          break;
-        }
-      }
+    final selected = state.selectedVehicle;
+    final updated = selected == null
+        ? null
+        : event.locations
+              .where(
+                (location) =>
+                    location.vehicleId == selected.vehicleId &&
+                    location.trackerId == selected.trackerId,
+              )
+              .firstOrNull;
+    if (selected != null && updated == null) {
+      _onClearVehicleSelection(const ClearVehicleSelection(), emit);
     }
-
     emit(
       state.copyWith(
         status: MapStatus.loaded,
         vehicleLocations: event.locations,
-        selectedVehicle: updatedSelectedVehicle,
+        selectedVehicle: updated,
         errorMessage: null,
       ),
     );
   }
 
   void _onLocationsError(LocationsError event, Emitter<MapState> emit) {
-    emit(state.copyWith(status: MapStatus.error, errorMessage: event.message));
+    _onClearVehicleSelection(const ClearVehicleSelection(), emit);
+    emit(
+      state.copyWith(
+        status: MapStatus.error,
+        vehicleLocations: const [],
+        errorMessage: event.message,
+      ),
+    );
   }
 
   void _onSelectVehicle(SelectVehicle event, Emitter<MapState> emit) {
+    ++_tripRequest;
     _stopPlaybackTimer();
     emit(
       state.copyWith(
         selectedVehicle: event.vehicle,
         // Clear any trip data when selecting a new vehicle
-        tripHistory: null,
+        clearTripHistory: true,
         tripPoints: const [],
         playbackStatus: PlaybackStatus.idle,
         playbackPosition: 0,
@@ -119,11 +130,12 @@ class MapBloc extends Bloc<MapEvent, MapState> {
     ClearVehicleSelection event,
     Emitter<MapState> emit,
   ) {
+    ++_tripRequest;
     _stopPlaybackTimer();
     emit(
       state.copyWith(
         clearSelectedVehicle: true,
-        tripHistory: null,
+        clearTripHistory: true,
         tripPoints: const [],
         playbackStatus: PlaybackStatus.idle,
         playbackPosition: 0,
@@ -138,6 +150,7 @@ class MapBloc extends Bloc<MapEvent, MapState> {
     if (state.selectedVehicle == null) return;
 
     _stopPlaybackTimer();
+    final request = ++_tripRequest;
     final vehicleId = state.selectedVehicle!.vehicleId;
     emit(state.copyWith(tripStatus: TripStatus.loading));
 
@@ -149,7 +162,7 @@ class MapBloc extends Bloc<MapEvent, MapState> {
       ),
     );
 
-    if (state.selectedVehicle?.vehicleId != vehicleId) return;
+    if (request != _tripRequest) return;
     result.fold(
       (failure) {
         emit(
@@ -173,10 +186,11 @@ class MapBloc extends Bloc<MapEvent, MapState> {
   }
 
   void _onClearTripHistory(ClearTripHistory event, Emitter<MapState> emit) {
+    ++_tripRequest;
     _stopPlaybackTimer();
     emit(
       state.copyWith(
-        tripHistory: null,
+        clearTripHistory: true,
         tripPoints: const [],
         tripStatus: TripStatus.initial,
         playbackStatus: PlaybackStatus.idle,

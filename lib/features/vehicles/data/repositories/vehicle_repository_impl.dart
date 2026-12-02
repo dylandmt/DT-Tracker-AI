@@ -190,7 +190,9 @@ class VehicleRepositoryImpl implements VehicleRepository {
 
       // Tracker ownership is managed exclusively by the backend.
       if (vehicle.trackerId != null) {
-        await backendDataSource.unlinkTracker(vehicleId: id);
+        return const Left(
+          ServerFailure(message: 'Desvincula el tracker antes de eliminar el vehículo'),
+        );
       }
 
       // Delete all images from storage

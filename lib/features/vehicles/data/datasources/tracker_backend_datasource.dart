@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/errors/exceptions.dart';
 import '../../../../config/environment/environment.dart';
@@ -12,11 +13,14 @@ import '../models/tracker_info_model.dart';
 class TrackerBackendDataSource {
   final FirebaseAuth _auth;
   final String _baseUrl;
+  final SharedPreferences _preferences;
 
   TrackerBackendDataSource({
     required FirebaseAuth firebaseAuth,
+    required SharedPreferences preferences,
     String? baseUrl,
   }) : _auth = firebaseAuth,
+       _preferences = preferences,
        _baseUrl = baseUrl ?? EnvironmentConfig.apiBaseUrl;
 
   Future<Map<String, dynamic>> _post(
@@ -150,18 +154,74 @@ class TrackerBackendDataSource {
     }
   }
 
-  /// Unlink tracker from vehicle
+  String _unlinkKey(User user, String vehicleId) => jsonEncode([
+    'tracker-unlink', _baseUrl, user.tenantId, user.uid, vehicleId,
+  ]);
+
+  bool hasPendingUnlink(String vehicleId) {
+    final user = _auth.currentUser;
+    return user != null &&
+        _preferences.containsKey(_unlinkKey(user, vehicleId));
+  }
+
+  /// Requests unlink and waits briefly for the owner's asynchronous operation.
   Future<void> unlinkTracker({required String vehicleId, String? pin}) async {
-    try {
-      await _post(
-        '/vehicles/$vehicleId/unlink',
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw const AuthException(message: 'User not authenticated');
+    }
+    final key = _unlinkKey(user, vehicleId);
+    final String operationId;
+    final existingOperation = _preferences.getString(key);
+    if (existingOperation != null) {
+      operationId = existingOperation;
+    } else {
+      final response = await _post(
+        '/vehicles/${Uri.encodeComponent(vehicleId)}/unlink',
         body: pin == null ? null : {'pin': pin},
       );
-    } on ServerException {
-      rethrow;
-    } catch (e) {
-      throw ServerException(message: 'Failed to unlink tracker: $e');
+      final id = response['operationId'];
+      if (id == null && response['ok'] == true) return;
+      if (id is! String || id.isEmpty || response['status'] != 'PENDING') {
+        throw const ServerException(
+          message: 'Respuesta de desvinculación inválida',
+        );
+      }
+      operationId = id;
+      await _preferences.setString(key, operationId);
     }
+
+    for (var attempt = 0; attempt < 4; attempt++) {
+      if (_auth.currentUser?.uid != user.uid ||
+          _auth.currentUser?.tenantId != user.tenantId) {
+        throw const AuthException(message: 'La sesión cambió');
+      }
+      final result = await _get(
+        '/vehicles/unlink-operations/${Uri.encodeComponent(operationId)}',
+      ).timeout(const Duration(seconds: 10));
+      if (result['operationId'] != operationId) {
+        throw const ServerException(message: 'Operación de desvinculación incorrecta');
+      }
+      switch (result['status']) {
+        case 'COMPLETE':
+          await _preferences.remove(key);
+          return;
+        case 'RECONCILIATION_REQUIRED':
+          throw ServerException(
+            message: 'La desvinculación requiere conciliación ($operationId)',
+            errorCode: 'RECONCILIATION_REQUIRED',
+          );
+        case 'PENDING':
+          await Future<void>.delayed(const Duration(seconds: 2));
+          break;
+        default:
+          throw const ServerException(message: 'Estado de desvinculación inválido');
+      }
+    }
+    throw ServerException(
+      message: 'Desvinculación pendiente ($operationId)',
+      errorCode: 'PENDING',
+    );
   }
 
   /// Request a physical relay state. The backend validates vehicle ownership

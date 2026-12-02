@@ -14,6 +14,7 @@ import '../../../../core/utils/image_cache.dart';
 import '../../../../core/utils/extensions.dart';
 import '../../../../core/utils/vehicle_color_localization.dart';
 import '../../../../injection_container.dart';
+import '../../data/datasources/tracker_backend_datasource.dart';
 import '../../domain/entities/tracker_info.dart';
 import '../../domain/entities/vehicle.dart';
 import '../../domain/usecases/get_tracker_info.dart';
@@ -50,6 +51,10 @@ class _VehicleDetailPageState extends State<VehicleDetailPage> {
   void _startWatchingTracker(String trackerId) {
     _trackerSubscription?.cancel();
 
+    if (sl<TrackerBackendDataSource>().hasPendingUnlink(widget.vehicleId)) {
+      _trackerSubscription = null;
+      return;
+    }
     final watchTrackerStatus = sl<WatchTrackerStatus>();
     _trackerSubscription = watchTrackerStatus(ImeiParams(imei: trackerId))
         .listen((result) {
@@ -203,6 +208,11 @@ class _VehicleDetailPageState extends State<VehicleDetailPage> {
                                 create: (_) => sl<TrackerLinkBloc>(),
                                 child: BlocConsumer<TrackerLinkBloc, TrackerLinkState>(
                                   listener: (context, trackerState) {
+                                    if (trackerState.isUnlinking) {
+                                      _trackerSubscription?.cancel();
+                                      _trackerSubscription = null;
+                                      setState(() => _trackerStatus = null);
+                                    }
                                     if (trackerState.isLinked) {
                                       context.showSuccessSnackBar(
                                         context.l10n.trackerLinkedSuccessfully,
@@ -235,6 +245,10 @@ class _VehicleDetailPageState extends State<VehicleDetailPage> {
                                       context.showErrorSnackBar(
                                         trackerState.errorMessage!,
                                       );
+                                      final trackerId = vehicle.trackerId;
+                                      if (trackerId != null) {
+                                        _startWatchingTracker(trackerId);
+                                      }
                                     }
                                   },
                                   builder: (context, trackerState) {

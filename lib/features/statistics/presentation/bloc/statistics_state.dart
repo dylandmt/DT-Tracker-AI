@@ -28,11 +28,14 @@ class StatisticsState extends Equatable {
     VehicleStatistics? statistics,
     Failure? failure,
     bool clearStatistics = false,
+    bool clearSelectedVehicle = false,
     bool clearFailure = false,
   }) => StatisticsState(
     status: status ?? this.status,
     vehicles: vehicles ?? this.vehicles,
-    selectedVehicle: selectedVehicle ?? this.selectedVehicle,
+    selectedVehicle: clearSelectedVehicle
+        ? null
+        : selectedVehicle ?? this.selectedVehicle,
     from: from ?? this.from,
     to: to ?? this.to,
     statistics: clearStatistics ? null : statistics ?? this.statistics,

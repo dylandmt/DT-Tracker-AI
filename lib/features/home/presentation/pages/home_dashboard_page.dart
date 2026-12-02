@@ -95,7 +95,9 @@ class _HomeDashboardPageState extends State<HomeDashboardPage> {
   Widget build(BuildContext context) {
     return BlocListener<SelectedVehicleCubit, SelectedVehicleState>(
       listenWhen: (previous, current) =>
-          previous.selectedVehicle?.id != current.selectedVehicle?.id,
+          previous.selectedVehicle?.id != current.selectedVehicle?.id ||
+          previous.selectedVehicle?.trackerId !=
+              current.selectedVehicle?.trackerId,
       listener: (_, state) => _loadLocation(state.selectedVehicle),
       child: DTAppScaffold(
         body: SafeArea(

@@ -51,7 +51,9 @@ class _StatisticsPageState extends State<StatisticsPage> {
     body: SafeArea(
       child: BlocListener<SelectedVehicleCubit, SelectedVehicleState>(
         listenWhen: (previous, current) =>
-            previous.selectedVehicle?.id != current.selectedVehicle?.id,
+            previous.selectedVehicle?.id != current.selectedVehicle?.id ||
+            previous.selectedVehicle?.trackerId !=
+                current.selectedVehicle?.trackerId,
         listener: (_, selection) =>
             _requestStatistics(selection.selectedVehicle),
         child: BlocBuilder<StatisticsBloc, StatisticsState>(

@@ -189,11 +189,16 @@ class VehicleRepositoryImpl implements VehicleRepository {
       final vehicle = await vehicleDataSource.getVehicleById(_userId, id);
 
       // Tracker ownership is managed exclusively by the backend.
-      if (vehicle.trackerId != null) {
+      if (vehicle.trackerId != null || backendDataSource.hasPendingUnlink(id)) {
         return const Left(
-          ServerFailure(message: 'Desvincula el tracker antes de eliminar el vehículo'),
+          ServerFailure(
+            message: 'Desvincula el tracker antes de eliminar el vehículo',
+          ),
         );
       }
+
+      // Only remove images after Firestore has accepted vehicle deletion.
+      await vehicleDataSource.deleteVehicle(_userId, id);
 
       // Delete all images from storage
       for (final imageUrl in vehicle.imageUrls) {
@@ -204,8 +209,6 @@ class VehicleRepositoryImpl implements VehicleRepository {
         }
       }
 
-      // Delete vehicle
-      await vehicleDataSource.deleteVehicle(_userId, id);
       return const Right(null);
     } on ServerException catch (e) {
       if (e.message.contains('not found')) {

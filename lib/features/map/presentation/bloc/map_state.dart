@@ -121,6 +121,7 @@ class MapState extends Equatable {
     bool clearSelectedVehicle = false,
     TripStatus? tripStatus,
     TripEntity? tripHistory,
+    bool clearTripHistory = false,
     List<TripPointEntity>? tripPoints,
     int? playbackPosition,
     PlaybackStatus? playbackStatus,
@@ -136,7 +137,7 @@ class MapState extends Equatable {
           ? null
           : selectedVehicle ?? this.selectedVehicle,
       tripStatus: tripStatus ?? this.tripStatus,
-      tripHistory: tripHistory ?? this.tripHistory,
+      tripHistory: clearTripHistory ? null : tripHistory ?? this.tripHistory,
       tripPoints: tripPoints ?? this.tripPoints,
       playbackPosition: playbackPosition ?? this.playbackPosition,
       playbackStatus: playbackStatus ?? this.playbackStatus,

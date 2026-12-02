@@ -39,6 +39,7 @@ class VehicleDetailPage extends StatefulWidget {
 class _VehicleDetailPageState extends State<VehicleDetailPage> {
   TrackerStatusEntity? _trackerStatus;
   StreamSubscription? _trackerSubscription;
+  String? _watchedTrackerId;
 
   @override
   void initState() {
@@ -48,25 +49,33 @@ class _VehicleDetailPageState extends State<VehicleDetailPage> {
     );
   }
 
-  void _startWatchingTracker(String trackerId) {
+  void _stopWatchingTracker() {
+    _watchedTrackerId = null;
     _trackerSubscription?.cancel();
+    _trackerSubscription = null;
+    if (mounted) setState(() => _trackerStatus = null);
+  }
+
+  void _startWatchingTracker(String trackerId) {
+    _stopWatchingTracker();
 
     if (sl<TrackerBackendDataSource>().hasPendingUnlink(widget.vehicleId)) {
       _trackerSubscription = null;
       return;
     }
+    _watchedTrackerId = trackerId;
     final watchTrackerStatus = sl<WatchTrackerStatus>();
     _trackerSubscription = watchTrackerStatus(ImeiParams(imei: trackerId))
         .listen((result) {
           result.fold(
             (failure) {
               // Tracker status not available
-              if (mounted) {
+              if (mounted && _watchedTrackerId == trackerId) {
                 setState(() => _trackerStatus = null);
               }
             },
             (status) {
-              if (mounted) {
+              if (mounted && _watchedTrackerId == trackerId) {
                 setState(() => _trackerStatus = status);
               }
             },
@@ -106,9 +115,13 @@ class _VehicleDetailPageState extends State<VehicleDetailPage> {
               }
 
               // Start watching tracker if vehicle has one
-              if (state.vehicle?.trackerId != null &&
-                  _trackerSubscription == null) {
-                _startWatchingTracker(state.vehicle!.trackerId!);
+              final trackerId = state.vehicle?.trackerId;
+              if (trackerId != _watchedTrackerId) {
+                if (trackerId == null) {
+                  _stopWatchingTracker();
+                } else {
+                  _startWatchingTracker(trackerId);
+                }
               }
             },
             builder: (context, state) {
@@ -209,9 +222,7 @@ class _VehicleDetailPageState extends State<VehicleDetailPage> {
                                 child: BlocConsumer<TrackerLinkBloc, TrackerLinkState>(
                                   listener: (context, trackerState) {
                                     if (trackerState.isUnlinking) {
-                                      _trackerSubscription?.cancel();
-                                      _trackerSubscription = null;
-                                      setState(() => _trackerStatus = null);
+                                      _stopWatchingTracker();
                                     }
                                     if (trackerState.isLinked) {
                                       context.showSuccessSnackBar(
@@ -230,9 +241,7 @@ class _VehicleDetailPageState extends State<VehicleDetailPage> {
                                             .l10n
                                             .trackerUnlinkedSuccessfully,
                                       );
-                                      _trackerSubscription?.cancel();
-                                      _trackerSubscription = null;
-                                      setState(() => _trackerStatus = null);
+                                      _stopWatchingTracker();
                                       // Reload vehicle
                                       context.read<VehicleFormBloc>().add(
                                         LoadVehicleForEdit(

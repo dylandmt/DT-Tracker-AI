@@ -155,7 +155,11 @@ class TrackerBackendDataSource {
   }
 
   String _unlinkKey(User user, String vehicleId) => jsonEncode([
-    'tracker-unlink', _baseUrl, user.tenantId, user.uid, vehicleId,
+    'tracker-unlink',
+    _baseUrl,
+    user.tenantId,
+    user.uid,
+    vehicleId,
   ]);
 
   bool hasPendingUnlink(String vehicleId) {
@@ -170,6 +174,13 @@ class TrackerBackendDataSource {
     if (user == null) {
       throw const AuthException(message: 'User not authenticated');
     }
+    void verifySession() {
+      if (_auth.currentUser?.uid != user.uid ||
+          _auth.currentUser?.tenantId != user.tenantId) {
+        throw const AuthException(message: 'La sesión cambió');
+      }
+    }
+
     final key = _unlinkKey(user, vehicleId);
     final String operationId;
     final existingOperation = _preferences.getString(key);
@@ -181,8 +192,14 @@ class TrackerBackendDataSource {
         body: pin == null ? null : {'pin': pin},
       );
       final id = response['operationId'];
-      if (id == null && response['ok'] == true) return;
-      if (id is! String || id.isEmpty || response['status'] != 'PENDING') {
+      if (id == null && response['ok'] == true) {
+        verifySession();
+        return;
+      }
+      if (id is! String ||
+          id.isEmpty ||
+          response['ok'] != true ||
+          response['status'] != 'PENDING') {
         throw const ServerException(
           message: 'Respuesta de desvinculación inválida',
         );
@@ -192,15 +209,15 @@ class TrackerBackendDataSource {
     }
 
     for (var attempt = 0; attempt < 4; attempt++) {
-      if (_auth.currentUser?.uid != user.uid ||
-          _auth.currentUser?.tenantId != user.tenantId) {
-        throw const AuthException(message: 'La sesión cambió');
-      }
+      verifySession();
       final result = await _get(
         '/vehicles/unlink-operations/${Uri.encodeComponent(operationId)}',
       ).timeout(const Duration(seconds: 10));
-      if (result['operationId'] != operationId) {
-        throw const ServerException(message: 'Operación de desvinculación incorrecta');
+      verifySession();
+      if (result['ok'] != true || result['operationId'] != operationId) {
+        throw const ServerException(
+          message: 'Operación de desvinculación incorrecta',
+        );
       }
       switch (result['status']) {
         case 'COMPLETE':
@@ -215,7 +232,9 @@ class TrackerBackendDataSource {
           await Future<void>.delayed(const Duration(seconds: 2));
           break;
         default:
-          throw const ServerException(message: 'Estado de desvinculación inválido');
+          throw const ServerException(
+            message: 'Estado de desvinculación inválido',
+          );
       }
     }
     throw ServerException(

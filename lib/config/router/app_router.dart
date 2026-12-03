@@ -35,8 +35,6 @@ import '../../features/vehicles/presentation/pages/link_tracker_page.dart';
 import '../../features/vehicles/presentation/pages/vehicle_detail_page.dart';
 import '../../features/vehicles/presentation/pages/vehicle_form_page.dart';
 import '../../features/vehicles/presentation/pages/vehicles_page.dart';
-import '../../features/trips/presentation/bloc/trip_bloc.dart';
-import '../../features/trips/presentation/pages/trips_page.dart';
 import '../../features/statistics/presentation/bloc/statistics_bloc.dart';
 import '../../features/statistics/presentation/pages/daily_statistics_page.dart';
 import '../../features/statistics/presentation/pages/statistics_page.dart';
@@ -297,17 +295,6 @@ class AppRouter {
             name: RouteConstants.homeFriendsName,
             pageBuilder: (context, state) =>
                 const NoTransitionPage(child: FriendsPage()),
-          ),
-
-          GoRoute(
-            path: RouteConstants.homeTrips,
-            name: RouteConstants.homeTripsName,
-            pageBuilder: (context, state) => NoTransitionPage(
-              child: BlocProvider(
-                create: (_) => sl<TripBloc>(),
-                child: const TripsPage(),
-              ),
-            ),
           ),
 
           // Settings tab

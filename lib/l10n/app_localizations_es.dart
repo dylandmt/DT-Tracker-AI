@@ -1279,6 +1279,25 @@ class AppLocalizationsEs extends AppLocalizations {
   String get changeSecurityPin => 'Cambiar PIN de seguridad';
 
   @override
+  String get confirmIdentity => 'Confirma tu identidad';
+
+  @override
+  String get identityFailed =>
+      'No se pudo verificar tu identidad. Inténtalo de nuevo.';
+
+  @override
+  String get pinRequestFailed =>
+      'No se pudo completar la operación. Comprueba el estado del PIN.';
+
+  @override
+  String get pinTryLater => 'Demasiados intentos. Inténtalo más tarde.';
+
+  @override
+  String pinRetryAfter(int seconds) {
+    return 'Demasiados intentos. Inténtalo de nuevo en $seconds s.';
+  }
+
+  @override
   String get securityPin => 'PIN de seguridad';
 
   @override

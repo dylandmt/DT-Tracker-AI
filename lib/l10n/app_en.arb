@@ -216,7 +216,19 @@
    "restartGuideSubtitle": "See the welcome guide and tips again",
    "setupSecurityPin": "Set up your security PIN",
    "changeSecurityPin": "Change security PIN",
-   "securityPin": "Security PIN",
+   "confirmIdentity": "Confirm your identity",
+  "identityFailed": "Could not verify your identity. Try again.",
+  "pinRequestFailed": "Could not complete the request. Check your PIN status.",
+  "pinTryLater": "Too many attempts. Try again later.",
+  "pinRetryAfter": "Too many attempts. Try again in {seconds} s.",
+  "@pinRetryAfter": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "securityPin": "Security PIN",
    "securityPinDescription": "Protect tracker unlinking with a 6-digit PIN.",
    "securityPinSettingsDescription": "Set or change the PIN used to unlink trackers",
    "securityPinLength": "PIN must contain 6 digits",

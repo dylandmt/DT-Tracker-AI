@@ -14,6 +14,8 @@ abstract class AuthRemoteDataSource {
   /// Sign in with Google
   Future<User> signInWithGoogle();
 
+  Future<AuthCredential> googleCredential();
+
   /// Sign up with email and password
   Future<User> signUpWithEmail({
     required String email,
@@ -84,18 +86,18 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }
 
   @override
+  Future<AuthCredential> googleCredential() async {
+    await _ensureGoogleInitialized();
+    final account = await googleSignIn.authenticate();
+    return GoogleAuthProvider.credential(
+      idToken: account.authentication.idToken,
+    );
+  }
+
+  @override
   Future<User> signInWithGoogle() async {
     try {
-      await _ensureGoogleInitialized();
-
-      final googleUser = await googleSignIn.authenticate();
-
-      final googleAuth = googleUser.authentication;
-
-      final credential = GoogleAuthProvider.credential(
-        idToken: googleAuth.idToken,
-      );
-
+      final credential = await googleCredential();
       final userCredential = await firebaseAuth.signInWithCredential(
         credential,
       );

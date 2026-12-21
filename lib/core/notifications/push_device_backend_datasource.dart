@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart';
 
 import '../../config/environment/environment.dart';
 import '../errors/exceptions.dart';
@@ -34,14 +33,6 @@ class PushDeviceBackendDataSource {
     final client = HttpClient();
 
     try {
-      if (kDebugMode) {
-        debugPrint('[PUSH] Registering push device');
-        debugPrint('[PUSH] uri=$uri');
-        debugPrint('[PUSH] deviceId=$deviceId');
-        debugPrint('[PUSH] platform=$platform');
-        debugPrint('[PUSH] tokenLength=${pushToken.length}');
-      }
-
       final request = await client.putUrl(uri);
       request.headers.set(HttpHeaders.contentTypeHeader, 'application/json');
       request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $idToken');
@@ -50,25 +41,18 @@ class PushDeviceBackendDataSource {
       );
 
       final response = await request.close();
-      final responseBody = await response.transform(utf8.decoder).join();
-
-      if (kDebugMode) {
-        debugPrint('[PUSH] registration status=${response.statusCode}');
-        debugPrint('[PUSH] registration body=$responseBody');
-      }
+      await response.drain<void>();
 
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw ServerException(
-          message: responseBody.isEmpty
-              ? 'Push token registration failed'
-              : 'Push token registration failed: $responseBody',
+          message: 'Push token registration failed',
           statusCode: response.statusCode,
         );
       }
     } on ServerException {
       rethrow;
-    } catch (error) {
-      throw ServerException(message: 'Push token registration failed: $error');
+    } catch (_) {
+      throw ServerException(message: 'Push token registration failed');
     } finally {
       client.close();
     }

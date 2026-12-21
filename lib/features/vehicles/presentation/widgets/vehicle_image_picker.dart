@@ -60,6 +60,7 @@ class _VehicleImagePickerState extends State<VehicleImagePicker> {
           final requiresSettings = await _permissionHandler.requiresSettings(
             AppPermission.camera,
           );
+          if (!mounted) return;
           if (requiresSettings) {
             _showSettingsDialog(AppPermission.camera);
           } else {
@@ -81,6 +82,7 @@ class _VehicleImagePickerState extends State<VehicleImagePicker> {
             final requiresSettings = await _permissionHandler.requiresSettings(
               AppPermission.photos,
             );
+            if (!mounted) return;
             if (requiresSettings) {
               _showSettingsDialog(AppPermission.photos);
             } else {

@@ -104,6 +104,12 @@ class SettingsPage extends StatelessWidget {
                     onTap: () => context.push(RouteConstants.securityPin),
                   ),
                   _SettingsOptionTile(
+                    icon: Icons.admin_panel_settings_outlined,
+                    title: context.l10n.setupPermissions,
+                    subtitle: context.l10n.permissionsIntro,
+                    onTap: () => context.push(RouteConstants.setup),
+                  ),
+                  _SettingsOptionTile(
                     icon: Icons.notifications_outlined,
                     title: context.l10n.manageAlerts,
                     subtitle: context.l10n.manageAlertsDescription,

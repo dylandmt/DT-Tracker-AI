@@ -24,8 +24,9 @@ class GeofenceRepositoryImpl implements GeofenceRepository {
 
   String get _userId {
     final user = firebaseAuth.currentUser;
-    if (user == null)
+    if (user == null) {
       throw const AuthException(message: 'User not authenticated');
+    }
     return user.uid;
   }
 

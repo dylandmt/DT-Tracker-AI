@@ -55,7 +55,7 @@ class AppRouter {
   static final GoRouter _router = GoRouter(
     navigatorKey: _rootNavigatorKey,
     initialLocation: RouteConstants.splash,
-    debugLogDiagnostics: true,
+    debugLogDiagnostics: false,
     routes: [
       // Auth routes (outside shell)
       GoRoute(

@@ -41,21 +41,4 @@ class FirebaseConfig {
     );
     return _storageInstance!;
   }
-
-  /// Log current configuration (useful for debugging)
-  static void logConfiguration() {
-    print('═══════════════════════════════════════════════════════');
-    print('🔧 Firebase Environment Configuration');
-    print('═══════════════════════════════════════════════════════');
-    print('Environment:      ${EnvironmentConfig.name}');
-    print('Firestore DB:     ${EnvironmentConfig.firestoreDatabase}');
-    print('RTDB URL:         ${EnvironmentConfig.realtimeDatabaseUrl}');
-    print('Storage Bucket:   ${EnvironmentConfig.storageUrl}');
-    // ignore: avoid_print
-    print(
-      'Auth Tenant:      '
-      '${EnvironmentConfig.firebaseAuthTenantId ?? 'project-level'}',
-    );
-    print('═══════════════════════════════════════════════════════');
-  }
 }

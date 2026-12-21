@@ -311,24 +311,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       ),
     );
 
-    await updateResult.fold(
-      (failure) async {
-        if (event.imagePath != null && photoUrl != currentUser.photoUrl) {
-          await deleteProfileImage(
-            DeleteProfileImageParams(imageUrl: photoUrl!),
-          );
-        }
-        emit(AuthState.error(failure.message, user: currentUser));
-      },
-      (updatedUser) async {
-        if (currentUser.photoUrl != null &&
-            currentUser.photoUrl != updatedUser.photoUrl) {
-          await deleteProfileImage(
-            DeleteProfileImageParams(imageUrl: currentUser.photoUrl!),
-          );
-        }
-        emit(AuthState.profileUpdated(updatedUser));
-      },
+    updateResult.fold(
+      (failure) => emit(AuthState.error(failure.message, user: currentUser)),
+      (updatedUser) => emit(AuthState.profileUpdated(updatedUser)),
     );
   }
 

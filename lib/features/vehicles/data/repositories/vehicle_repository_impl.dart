@@ -195,11 +195,7 @@ class VehicleRepositoryImpl implements VehicleRepository {
 
       // Delete all images from storage
       for (final imageUrl in vehicle.imageUrls) {
-        try {
-          await imageDataSource.deleteImage(imageUrl);
-        } catch (_) {
-          // Continue even if image deletion fails
-        }
+        await imageDataSource.deleteImage(imageUrl);
       }
 
       // Delete vehicle
@@ -245,9 +241,6 @@ class VehicleRepositoryImpl implements VehicleRepository {
         filePath: filePath,
       );
 
-      // Add image URL to vehicle
-      await vehicleDataSource.addImageUrl(_userId, vehicleId, imageUrl);
-
       return Right(imageUrl);
     } on ServerException catch (e) {
       return Left(ServerFailure(message: e.message));
@@ -270,9 +263,6 @@ class VehicleRepositoryImpl implements VehicleRepository {
     try {
       // Delete from storage
       await imageDataSource.deleteImage(imageUrl);
-
-      // Remove from vehicle
-      await vehicleDataSource.removeImageUrl(_userId, vehicleId, imageUrl);
 
       return const Right(null);
     } on ServerException catch (e) {

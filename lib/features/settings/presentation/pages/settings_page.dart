@@ -1,4 +1,4 @@
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:dt_tracker_ai/core/photos/private_photo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -274,18 +274,15 @@ class SettingsPage extends StatelessWidget {
     final avatar = CircleAvatar(
       radius: 30,
       backgroundColor: Theme.of(context).colorScheme.primary,
-      foregroundImage: photoUrl == null
-          ? null
-          : CachedNetworkImageProvider(photoUrl),
-      child: photoUrl == null
-          ? _avatarInitial(context, user?.displayName ?? user?.email ?? '?')
-          : null,
+      foregroundImage: photoUrl == null ? null : PrivatePhotoProvider(photoUrl),
+      onForegroundImageError: photoUrl == null ? null : (_, _) {},
+      child: _avatarInitial(context, user?.displayName ?? user?.email ?? '?'),
     );
     if (photoUrl == null || currentUser == null) return avatar;
     return GestureDetector(
       onTap: () => showProfilePhotoPreview(
         context,
-        imageProvider: CachedNetworkImageProvider(photoUrl),
+        imageProvider: PrivatePhotoProvider(photoUrl),
         heroTag: 'profile-photo-${currentUser.id}',
       ),
       child: Hero(tag: 'profile-photo-${currentUser.id}', child: avatar),

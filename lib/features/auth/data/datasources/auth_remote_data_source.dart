@@ -36,9 +36,6 @@ abstract class AuthRemoteDataSource {
 
   /// Update user display name
   Future<void> updateDisplayName(String displayName);
-
-  /// Update user photo URL
-  Future<void> updatePhotoUrl(String photoUrl);
 }
 
 /// Implementation of AuthRemoteDataSource using Firebase Auth
@@ -205,25 +202,6 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     } on FirebaseAuthException catch (e) {
       throw AuthException(
         message: e.message ?? 'Failed to update display name',
-        code: e.code,
-      );
-    } catch (e) {
-      if (e is AuthException) rethrow;
-      throw AuthException(message: e.toString());
-    }
-  }
-
-  @override
-  Future<void> updatePhotoUrl(String photoUrl) async {
-    try {
-      final user = firebaseAuth.currentUser;
-      if (user == null) {
-        throw const AuthException(message: 'No user is currently signed in');
-      }
-      await user.updatePhotoURL(photoUrl);
-    } on FirebaseAuthException catch (e) {
-      throw AuthException(
-        message: e.message ?? 'Failed to update photo URL',
         code: e.code,
       );
     } catch (e) {

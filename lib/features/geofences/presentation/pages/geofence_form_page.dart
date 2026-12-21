@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:dt_tracker_ai/core/photos/private_photo.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
@@ -514,7 +514,7 @@ class _VehicleThumbnail extends StatelessWidget {
                   color: colorScheme.onSurfaceVariant,
                 ),
               )
-            : CachedNetworkImage(
+            : PrivatePhoto(
                 imageUrl: vehicle.primaryImageUrl!,
                 fit: BoxFit.cover,
                 errorWidget: (_, __, ___) => Container(

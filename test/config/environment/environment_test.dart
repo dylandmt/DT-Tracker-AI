@@ -1,18 +1,36 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:dt_tracker_ai/config/environment/environment.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+Map<String, dynamic> readConfig(String path) =>
+    jsonDecode(File(path).readAsStringSync()) as Map<String, dynamic>;
+
 void main() {
-  test('maps the current environment to its Firebase Auth tenant', () {
-    switch (EnvironmentConfig.current) {
-      case Environment.dev:
-        expect(EnvironmentConfig.firebaseAuthTenantId, 'dt-tracker-dev-4q4r4');
-      case Environment.staging:
-        expect(
-          EnvironmentConfig.firebaseAuthTenantId,
-          'dt-tracker-staging-dik3f',
-        );
-      case Environment.prod:
-        expect(EnvironmentConfig.firebaseAuthTenantId, 'dt-tracker-prod-zo5r7');
-    }
+  final targets = readConfig('test/config/environment/firebase-targets.json');
+
+  test('all Firebase services use the same backend environment', () {
+    final stage = EnvironmentConfig.current.name;
+    final target = targets[stage] as Map<String, dynamic>;
+    expect(EnvironmentConfig.firebaseAuthTenantId, target['tenant']);
+    expect(EnvironmentConfig.firestoreDatabase, target['firestore']);
+    expect(
+      EnvironmentConfig.realtimeDatabaseUrl,
+      'https://${target['rtdb']}.firebaseio.com',
+    );
+    expect(EnvironmentConfig.storageUrl, 'gs://${target['storage']}');
+  });
+
+  test('Flutter only manages Firestore indexes', () {
+    expect(readConfig('firebase.json'), {
+      'firestore': [
+        for (final stage in Environment.values)
+          {
+            'database': targets[stage.name]['firestore'],
+            'indexes': 'firestore.indexes.json',
+          },
+      ],
+    });
   });
 }

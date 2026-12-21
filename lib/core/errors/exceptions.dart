@@ -2,12 +2,14 @@
 class ServerException implements Exception {
   final String message;
   final int? statusCode;
+  final int? retryAfterSeconds;
   final String? errorCode;
   final String? requestId;
 
   const ServerException({
     this.message = 'Server error occurred',
     this.statusCode,
+    this.retryAfterSeconds,
     this.errorCode,
     this.requestId,
   });

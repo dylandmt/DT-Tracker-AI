@@ -2336,6 +2336,36 @@ abstract class AppLocalizations {
   /// **'Change security PIN'**
   String get changeSecurityPin;
 
+  /// No description provided for @confirmIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your identity'**
+  String get confirmIdentity;
+
+  /// No description provided for @identityFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not verify your identity. Try again.'**
+  String get identityFailed;
+
+  /// No description provided for @pinRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not complete the request. Check your PIN status.'**
+  String get pinRequestFailed;
+
+  /// No description provided for @pinTryLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Try again later.'**
+  String get pinTryLater;
+
+  /// No description provided for @pinRetryAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Try again in {seconds} s.'**
+  String pinRetryAfter(int seconds);
+
   /// No description provided for @securityPin.
   ///
   /// In en, this message translates to:

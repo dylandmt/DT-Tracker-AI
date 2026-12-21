@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/route_constants.dart';
+import '../../../../core/security/recent_auth.dart';
 import '../../../../core/utils/extensions.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
@@ -171,8 +172,12 @@ class DeleteAccountPage extends StatelessWidget {
               backgroundColor: colorScheme.error,
               foregroundColor: colorScheme.onError,
             ),
-            onPressed: () {
+            onPressed: () async {
               Navigator.pop(dialogContext);
+              if (!await ensureRecentAuth(context, force: true) ||
+                  !context.mounted) {
+                return;
+              }
               context.read<AuthBloc>().add(AccountDeletionRequested());
             },
             child: Text(l10n.deleteAccount),

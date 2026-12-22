@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'core/security/session_guard.dart';
+import 'core/security/tracker_security_service.dart';
 import 'dart:async';
 
 import 'config/router/app_router.dart';
@@ -38,6 +42,7 @@ class _DTTrackerAppState extends State<DTTrackerApp> {
       payload,
     ) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || sl<FirebaseAuth>().currentUser == null) return;
         AppRouter.router.go(
           payload.isSocialEvent
               ? RouteConstants.friends
@@ -72,7 +77,15 @@ class _DTTrackerAppState extends State<DTTrackerApp> {
         themeMode: widget.themeController.themeMode,
         routerConfig: AppRouter.router,
         builder: (context, child) {
-          return EnvironmentBanner(child: child ?? const SizedBox.shrink());
+          return EnvironmentBanner(
+            child: SessionGuard(
+              auth: sl<FirebaseAuth>(),
+              security: sl<TrackerSecurityService>(),
+              prefs: sl<SharedPreferences>(),
+              onSignOut: () => AppRouter.router.go(RouteConstants.login),
+              child: child ?? const SizedBox.shrink(),
+            ),
+          );
         },
       ),
     );

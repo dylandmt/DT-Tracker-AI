@@ -1,3 +1,4 @@
+import '../../../../core/security/revoke_sessions_button.dart';
 import 'package:dt_tracker_ai/core/photos/private_photo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -173,6 +174,7 @@ class SettingsPage extends StatelessWidget {
                   ),
                 ],
               ),
+              const RevokeSessionsButton(),
               const SizedBox(height: DTSpacing.xl),
               SizedBox(
                 width: double.infinity,

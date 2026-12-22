@@ -100,10 +100,29 @@ class NotificationService {
         /* Retry on the next session. */
       },
     );
+    var wasAuthenticated = _auth.currentUser != null;
     _session = _auth.authStateChanges().listen((user) {
-      if (user != null) unawaited(syncIfAuthorized());
+      if (user != null) {
+        unawaited(syncIfAuthorized());
+      } else if (wasAuthenticated) {
+        unawaited(_clearNotifications());
+      }
+      wasAuthenticated = user != null;
     });
     unawaited(_processInitialMessage());
+  }
+
+  Future<void> _clearNotifications() async {
+    try {
+      await _localNotifications.cancelAll();
+    } catch (_) {
+      /* OS unavailable */
+    }
+    try {
+      if (_auth.currentUser == null) await _messaging.deleteToken();
+    } catch (_) {
+      /* Offline device */
+    }
   }
 
   Future<void> syncIfAuthorized() async {

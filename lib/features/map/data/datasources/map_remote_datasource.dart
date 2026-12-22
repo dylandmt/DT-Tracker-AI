@@ -422,35 +422,4 @@ class MapRemoteDataSourceImpl implements MapRemoteDataSource {
       throw ServerException(message: 'Failed to get trip history: $e');
     }
   }
-
-  String _formatDate(DateTime d) {
-    final y = d.year.toString().padLeft(4, '0');
-    final m = d.month.toString().padLeft(2, '0');
-    final day = d.day.toString().padLeft(2, '0');
-    return '$y-$m-$day';
-  }
-
-  int? _extractEventMillis(Map<dynamic, dynamic> m) {
-    // Prefer absolute datetime if available
-    final dt = m['datetime'];
-    if (dt is String) {
-      try {
-        return DateTime.parse(dt).millisecondsSinceEpoch;
-      } catch (_) {
-        // fallthrough
-      }
-    }
-    // Fallback to timestamp/ts if they look like epoch
-    dynamic raw = m['timestamp'];
-    raw ??= m['ts'];
-    if (raw != null) {
-      int? t;
-      if (raw is num) t = raw.toInt();
-      if (raw is String) t = int.tryParse(raw);
-      if (t != null) {
-        return t < 1000000000000 ? t * 1000 : t;
-      }
-    }
-    return null;
-  }
 }

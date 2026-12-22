@@ -118,7 +118,7 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
     });
   }
 
-  Future<void> _checkLocationPermission() async {
+  Future<void> _checkLocationPermission({bool center = true}) async {
     final permissionHandler = sl<AppPermissionHandler>();
     final status = await permissionHandler.checkPermission(
       AppPermission.location,
@@ -126,7 +126,7 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
     if (!mounted) return;
 
     setState(() => _locationPermissionGranted = status.isGranted);
-    if (status.isGranted) {
+    if (center && status.isGranted) {
       _centerOnCurrentLocationIfPermitted();
     }
   }
@@ -142,6 +142,7 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      _checkLocationPermission(center: false);
       _checkLocationServices();
     }
   }
@@ -211,7 +212,9 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
                 ),
 
                 // Location services banner
-                if (!_locationServicesEnabled && !_servicesBannerDismissed)
+                if (_locationPermissionGranted &&
+                    !_locationServicesEnabled &&
+                    !_servicesBannerDismissed)
                   Positioned(
                     top: MediaQuery.of(context).padding.top + 60,
                     left: 16,
@@ -822,6 +825,7 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
         );
       }
 
+      if (!mounted) return;
       if (status == AppPermissionStatus.granted) {
         setState(() => _locationPermissionGranted = true);
 

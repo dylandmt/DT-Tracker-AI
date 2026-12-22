@@ -1,8 +1,10 @@
-import 'package:cached_network_image/cached_network_image.dart';
+import '../photos/private_photo.dart';
 
-/// Removes remote images from disk and memory so a manual refresh fetches them again.
+/// Evicts active image providers from memory so a manual refresh fetches them again.
 Future<void> refreshCachedImages(Iterable<String?> imageUrls) async {
   await Future.wait(
-    imageUrls.whereType<String>().map(CachedNetworkImage.evictFromCache),
+    imageUrls.whereType<String>().map(
+      (path) => PrivatePhotoProvider(path).evict(),
+    ),
   );
 }

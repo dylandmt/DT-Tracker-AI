@@ -1,6 +1,6 @@
 import 'dart:io' show Platform;
 
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:dt_tracker_ai/core/photos/private_photo.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -60,6 +60,7 @@ class _VehicleImagePickerState extends State<VehicleImagePicker> {
           final requiresSettings = await _permissionHandler.requiresSettings(
             AppPermission.camera,
           );
+          if (!mounted) return;
           if (requiresSettings) {
             _showSettingsDialog(AppPermission.camera);
           } else {
@@ -81,6 +82,7 @@ class _VehicleImagePickerState extends State<VehicleImagePicker> {
             final requiresSettings = await _permissionHandler.requiresSettings(
               AppPermission.photos,
             );
+            if (!mounted) return;
             if (requiresSettings) {
               _showSettingsDialog(AppPermission.photos);
             } else {
@@ -291,8 +293,9 @@ class _VehicleImagePickerState extends State<VehicleImagePicker> {
           child: SizedBox(
             width: 100,
             height: 100,
-            child: imageUrl.startsWith('http')
-                ? CachedNetworkImage(
+            child:
+                imageUrl.startsWith('https://') || imageUrl.startsWith('users/')
+                ? PrivatePhoto(
                     imageUrl: imageUrl,
                     fit: BoxFit.cover,
                     placeholder: (_, __) => Container(

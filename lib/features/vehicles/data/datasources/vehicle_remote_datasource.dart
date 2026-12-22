@@ -23,12 +23,6 @@ abstract class VehicleRemoteDataSource {
   /// Delete a vehicle
   Future<void> deleteVehicle(String userId, String vehicleId);
 
-  /// Add an image URL to a vehicle
-  Future<void> addImageUrl(String userId, String vehicleId, String imageUrl);
-
-  /// Remove an image URL from a vehicle
-  Future<void> removeImageUrl(String userId, String vehicleId, String imageUrl);
-
   /// Set the tracker ID for a vehicle
   Future<void> setTrackerId(String userId, String vehicleId, String? trackerId);
 }
@@ -110,7 +104,7 @@ class VehicleRemoteDataSourceImpl implements VehicleRemoteDataSource {
   ) async {
     try {
       final docRef = _vehiclesRef(userId).doc(vehicle.id);
-      await docRef.update(vehicle.toUpdateJson());
+      await docRef.update(vehicle.toUpdateJson()..remove('imageUrls'));
 
       final doc = await docRef.get();
       return VehicleModel.fromFirestore(doc);
@@ -125,38 +119,6 @@ class VehicleRemoteDataSourceImpl implements VehicleRemoteDataSource {
       await _vehiclesRef(userId).doc(vehicleId).delete();
     } catch (e) {
       throw ServerException(message: 'Failed to delete vehicle: $e');
-    }
-  }
-
-  @override
-  Future<void> addImageUrl(
-    String userId,
-    String vehicleId,
-    String imageUrl,
-  ) async {
-    try {
-      await _vehiclesRef(userId).doc(vehicleId).update({
-        'imageUrls': FieldValue.arrayUnion([imageUrl]),
-        'updatedAt': Timestamp.fromDate(DateTime.now()),
-      });
-    } catch (e) {
-      throw ServerException(message: 'Failed to add image: $e');
-    }
-  }
-
-  @override
-  Future<void> removeImageUrl(
-    String userId,
-    String vehicleId,
-    String imageUrl,
-  ) async {
-    try {
-      await _vehiclesRef(userId).doc(vehicleId).update({
-        'imageUrls': FieldValue.arrayRemove([imageUrl]),
-        'updatedAt': Timestamp.fromDate(DateTime.now()),
-      });
-    } catch (e) {
-      throw ServerException(message: 'Failed to remove image: $e');
     }
   }
 

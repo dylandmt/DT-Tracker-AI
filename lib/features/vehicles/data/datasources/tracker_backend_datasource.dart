@@ -62,7 +62,7 @@ class TrackerBackendDataSource {
         decoded = jsonDecode(responseBody) as Map<String, dynamic>;
       } catch (_) {
         throw ServerException(
-          message: 'HTTP ${response.statusCode}: $responseBody',
+          message: 'HTTP ${response.statusCode}',
           statusCode: response.statusCode,
         );
       }
@@ -73,6 +73,9 @@ class TrackerBackendDataSource {
       throw ServerException(
         message: message,
         statusCode: response.statusCode,
+        retryAfterSeconds: int.tryParse(
+          response.headers.value(HttpHeaders.retryAfterHeader) ?? '',
+        ),
         errorCode:
             decoded['errorCode']?.toString() ?? decoded['error']?.toString(),
       );

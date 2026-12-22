@@ -1,13 +1,9 @@
 import '../../../core/constants/route_constants.dart';
+import '../../../core/security/tracker_security_service.dart';
 
-/// Decides the post-auth route based on the required permissions.
-/// Returns RouteConstants.home when all permissions are granted.
-String resolvePostAuthRoute({
-  required bool hasLocation,
-  required bool hasNotifications,
-}) {
-  if (hasLocation && hasNotifications) {
-    return RouteConstants.home;
-  }
-  return RouteConstants.setup;
+/// Only the account PIN determines the route after onboarding.
+Future<String> resolvePostAuthRoute(TrackerSecurityService security) async {
+  return await security.hasPin().timeout(const Duration(seconds: 15))
+      ? RouteConstants.home
+      : RouteConstants.setupSecurityPin;
 }

@@ -40,7 +40,14 @@ class _ProfilePhotoPreview extends StatelessWidget {
                 maxScale: 4,
                 child: Hero(
                   tag: heroTag,
-                  child: Image(image: imageProvider, fit: BoxFit.contain),
+                  child: Image(
+                    image: imageProvider,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => const Icon(
+                      Icons.broken_image_outlined,
+                      color: Colors.white,
+                    ),
+                  ),
                 ),
               ),
             ),

@@ -43,12 +43,17 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>DT Tracker uses the camera to add vehicle and profile photos.</string>
-	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>DT Tracker needs continuous access to your location to track vehicles and send alerts even when the app is in the background.</string>
-	<key>NSLocationAlwaysUsageDescription</key>
-	<string>DT Tracker needs continuous access to your location to track vehicles even when the app is in the background.</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>undecimus</string>
+		<string>sileo</string>
+		<string>zbra</string>
+		<string>filza</string>
+		<string>activator</string>
+		<string>cydia</string>
+	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>DT Tracker needs access to your location to show your position on the map and track vehicles.</string>
+	<string>DT Tracker uses your location to center the map on your position when using the app.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>DT Tracker uses Face ID to authorize tracker unlinking.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
@@ -78,8 +83,6 @@
 	<true/>
 	<key>UIBackgroundModes</key>
 	<array>
-		<string>location</string>
-		<string>fetch</string>
 		<string>remote-notification</string>
 	</array>
 	<key>UILaunchStoryboardName</key>

@@ -1,4 +1,4 @@
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:dt_tracker_ai/core/photos/private_photo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -202,10 +202,9 @@ class _HomeDashboardPageState extends State<HomeDashboardPage> {
   Widget _profileAvatar(BuildContext context, String? photoUrl) => CircleAvatar(
     radius: 21,
     backgroundColor: context.dtColors.surfaceRaised,
-    foregroundImage: photoUrl == null
-        ? null
-        : CachedNetworkImageProvider(photoUrl),
-    child: photoUrl == null ? const Icon(Icons.person_outline) : null,
+    foregroundImage: photoUrl == null ? null : PrivatePhotoProvider(photoUrl),
+    onForegroundImageError: photoUrl == null ? null : (_, _) {},
+    child: const Icon(Icons.person_outline),
   );
 
   Widget _emptyState(BuildContext context) => Center(

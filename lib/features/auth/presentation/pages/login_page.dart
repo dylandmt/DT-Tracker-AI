@@ -4,10 +4,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/route_constants.dart';
-import '../../../../core/notifications/notification_service.dart';
 import '../../../../core/onboarding/onboarding_controller.dart';
-import '../../../../core/permissions/permission_handler.dart';
-import '../../../../core/permissions/permission_status.dart';
+import '../../../../core/security/tracker_security_service.dart';
 import '../../../../core/utils/extensions.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../injection_container.dart';
@@ -66,19 +64,15 @@ class _LoginPageState extends State<LoginPage> {
             context.go('${RouteConstants.onboarding}?userId=${user.id}');
             return;
           }
-          final hasLocation = await sl<AppPermissionHandler>().isGranted(
-            AppPermission.location,
-          );
-          final hasNotifications = await sl<NotificationService>()
-              .notificationPermissionStatus()
-              .then((status) => status.isGranted);
-          if (!context.mounted) return;
-          context.go(
-            resolvePostAuthRoute(
-              hasLocation: hasLocation,
-              hasNotifications: hasNotifications,
-            ),
-          );
+          try {
+            final target = await resolvePostAuthRoute(
+              sl<TrackerSecurityService>(),
+            );
+            if (context.mounted) context.go(target);
+          } catch (_) {
+            // Setup allows retrying the PIN lookup without granting permissions.
+            if (context.mounted) context.go(RouteConstants.setup);
+          }
         } else if (state.hasError && state.errorMessage != null) {
           context.showErrorSnackBar(state.errorMessage!);
           context.read<AuthBloc>().add(ClearAuthError());

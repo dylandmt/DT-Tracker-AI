@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/route_constants.dart';
+import '../../../../core/errors/exceptions.dart';
+import '../../../../core/security/recent_auth.dart';
 import '../../../../core/security/tracker_security_service.dart';
 import '../../../../core/utils/extensions.dart';
 import '../../../../injection_container.dart';
@@ -24,6 +26,8 @@ class _SecurityPinPageState extends State<SecurityPinPage> {
   bool _loading = true;
   bool _saving = false;
   bool _hasPin = false;
+  bool _loadFailed = false;
+  bool _forceAuth = false;
 
   @override
   void initState() {
@@ -40,31 +44,60 @@ class _SecurityPinPageState extends State<SecurityPinPage> {
   }
 
   Future<void> _loadSecurityState() async {
-    final security = sl<TrackerSecurityService>();
-    final hasPin = await security.hasPin();
-    if (!mounted) return;
-    setState(() {
-      _hasPin = hasPin;
-      _loading = false;
-    });
+    setState(() => _loading = true);
+    try {
+      _hasPin = await sl<TrackerSecurityService>().hasPin();
+      _loadFailed = false;
+    } catch (_) {
+      _loadFailed = true;
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    await _apply(revoke: false);
+  }
+
+  Future<void> _apply({required bool revoke}) async {
+    if (_saving) return;
     setState(() => _saving = true);
     try {
-      await sl<TrackerSecurityService>().savePin(
-        _pinController.text,
-        currentPin: _hasPin ? _currentPinController.text : null,
-      );
+      if (!await ensureRecentAuth(context, force: _forceAuth) || !mounted) {
+        return;
+      }
+      _forceAuth = false;
+      final security = sl<TrackerSecurityService>();
+      if (revoke) {
+        await security.revokePin(_currentPinController.text);
+      } else {
+        await security.savePin(
+          _pinController.text,
+          currentPin: _hasPin ? _currentPinController.text : null,
+        );
+      }
+      if (mounted) _finish();
+    } catch (error) {
       if (!mounted) return;
-      _finish();
-    } catch (_) {
-      if (mounted) setState(() => _saving = false);
+      _forceAuth =
+          error is ServerException && error.errorCode == 'recent_auth_required';
+      context.showErrorSnackBar(pinErrorMessage(context, error));
+    } finally {
+      if (mounted) {
+        _currentPinController.clear();
+        _pinController.clear();
+        _confirmationController.clear();
+        setState(() => _saving = false);
+      }
     }
   }
 
   Future<void> _revoke() async {
+    if (_currentPinController.text.length != 6) {
+      context.showErrorSnackBar(context.l10n.securityPinLength);
+      return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -83,12 +116,7 @@ class _SecurityPinPageState extends State<SecurityPinPage> {
       ),
     );
     if (confirmed != true || !mounted) return;
-    try {
-      await sl<TrackerSecurityService>().revokePin(_currentPinController.text);
-      if (mounted) context.pop();
-    } catch (_) {
-      if (mounted) setState(() => _saving = false);
-    }
+    await _apply(revoke: true);
   }
 
   void _finish() {
@@ -107,6 +135,13 @@ class _SecurityPinPageState extends State<SecurityPinPage> {
       appBar: AppBar(title: Text(context.l10n.securityPin)),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
+          : _loadFailed
+          ? Center(
+              child: TextButton(
+                onPressed: _loadSecurityState,
+                child: Text(context.l10n.retry),
+              ),
+            )
           : SafeArea(
               child: Form(
                 key: _formKey,
@@ -139,6 +174,7 @@ class _SecurityPinPageState extends State<SecurityPinPage> {
                       TextFormField(
                         controller: _currentPinController,
                         obscureText: true,
+                        enabled: !_saving,
                         keyboardType: TextInputType.number,
                         inputFormatters: [
                           FilteringTextInputFormatter.digitsOnly,
@@ -157,6 +193,7 @@ class _SecurityPinPageState extends State<SecurityPinPage> {
                       controller: _pinController,
                       autofocus: true,
                       obscureText: true,
+                      enabled: !_saving,
                       keyboardType: TextInputType.number,
                       inputFormatters: [
                         FilteringTextInputFormatter.digitsOnly,
@@ -173,6 +210,7 @@ class _SecurityPinPageState extends State<SecurityPinPage> {
                     TextFormField(
                       controller: _confirmationController,
                       obscureText: true,
+                      enabled: !_saving,
                       keyboardType: TextInputType.number,
                       inputFormatters: [
                         FilteringTextInputFormatter.digitsOnly,

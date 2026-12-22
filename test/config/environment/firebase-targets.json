@@ -1,0 +1,20 @@
+{
+  "dev": {
+    "tenant": "dt-tracker-dev-4q4r4",
+    "firestore": "dttracker-dev",
+    "rtdb": "dttracker-dev-01",
+    "storage": "dttracker-dev-01"
+  },
+  "staging": {
+    "tenant": "dt-tracker-staging-dik3f",
+    "firestore": "dttracker-staging",
+    "rtdb": "dttracker-staging-01",
+    "storage": "dttracker-staging-01"
+  },
+  "prod": {
+    "tenant": "dt-tracker-prod-zo5r7",
+    "firestore": "dttracker-prod",
+    "rtdb": "dttracker-prod-01",
+    "storage": "dttracker-prod-01"
+  }
+}

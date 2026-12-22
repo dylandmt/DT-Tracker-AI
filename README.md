@@ -96,3 +96,7 @@ lib/
 ## License
 
 MIT License
+
+## Firebase
+
+DT-Tracker-Backend centraliza las reglas en firebase/rules. Este proyecto conserva los índices de Firestore. El archivo test/config/environment/firebase-targets.json se genera con node firebase/rules/bundle.cjs --targets en el backend. Al cambiar destinos, actualiza ese archivo y ejecuta flutter test --dart-define=ENV=dev test/config/environment/environment_test.dart para dev, staging y prod, sustituyendo ENV en cada ejecución.

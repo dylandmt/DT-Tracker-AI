@@ -580,28 +580,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get saveChanges => 'Save changes';
 
   @override
-  String get setupPermissions => 'Setup Permissions';
+  String get pinLookupFailed =>
+      'Could not check your PIN. Check your connection and try again.';
+
+  @override
+  String get setupPermissions => 'Optional permissions';
 
   @override
   String get whyWeAsk => 'Why we ask';
 
   @override
   String get permissionsIntro =>
-      'Allow these permissions to enable real-time tracking and alerts.';
+      'You can view your vehicles without these permissions. Change them anytime in Settings.';
 
   @override
-  String get locationWhileUsingApp => 'Location (While Using the App)';
+  String get locationWhileUsingApp => 'Location while using the app';
 
   @override
-  String get locationTrackingRequired =>
-      'Required for map and tracking features';
+  String get locationTrackingRequired => 'Center the map on your position.';
 
   @override
   String get notifications => 'Notifications';
 
   @override
-  String get notificationsRequired =>
-      'Needed to alert you about tracker events';
+  String get notificationsRequired => 'Receive alerts about your vehicles.';
 
   @override
   String get requestAll => 'Request All';
@@ -613,11 +615,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get refresh => 'Refresh';
 
   @override
-  String get whyWeNeedThese => 'Why We Need These';
+  String get whyWeNeedThese => 'How permissions are used';
 
   @override
   String get permissionsExplanation =>
-      'Location: required to show your vehicles on the map and to center the map on your position.\n\nNotifications: used to inform you about important tracker events (e.g., status changes, alerts).\n\nYou can change these anytime in Settings.';
+      'Phone location shows your position on the map. Notifications alert you to tracker events. Both are optional.';
 
   @override
   String get ok => 'OK';
@@ -635,14 +637,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get allow => 'Allow';
 
   @override
-  String get openSettings => 'Open Settings';
+  String get openSettings => 'Open settings';
 
   @override
-  String get locationServices => 'Location Services';
+  String get locationServices => 'Phone location';
 
   @override
   String get locationServicesRequired =>
-      'Must be enabled by the system to provide GPS updates.';
+      'Enable to see your position on the map.';
 
   @override
   String get on => 'On';
@@ -1251,6 +1253,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get changeSecurityPin => 'Change security PIN';
+
+  @override
+  String get confirmIdentity => 'Confirm your identity';
+
+  @override
+  String get identityFailed => 'Could not verify your identity. Try again.';
+
+  @override
+  String get pinRequestFailed =>
+      'Could not complete the request. Check your PIN status.';
+
+  @override
+  String get pinTryLater => 'Too many attempts. Try again later.';
+
+  @override
+  String pinRetryAfter(int seconds) {
+    return 'Too many attempts. Try again in $seconds s.';
+  }
 
   @override
   String get securityPin => 'Security PIN';

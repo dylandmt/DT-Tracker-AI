@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../injection_container.dart';
 import '../utils/extensions.dart';
 import 'tracker_security_service.dart';
+import 'recent_auth.dart';
 
 class TrackerUnlinkAuthorization {
   const TrackerUnlinkAuthorization({this.pin});
@@ -15,7 +16,14 @@ Future<TrackerUnlinkAuthorization?> authorizeTrackerUnlink(
   BuildContext context,
 ) async {
   final security = sl<TrackerSecurityService>();
-  if (!await security.hasPin()) return const TrackerUnlinkAuthorization();
+  try {
+    if (!await security.hasPin()) return const TrackerUnlinkAuthorization();
+  } catch (error) {
+    if (context.mounted) {
+      context.showErrorSnackBar(pinErrorMessage(context, error));
+    }
+    return null;
+  }
 
   if (!context.mounted) return null;
   final pin = await showDialog<String>(
@@ -55,17 +63,24 @@ class _TrackerPinAuthorizationDialogState
       _verifyingPin = true;
       _error = null;
     });
-    final valid = await sl<TrackerSecurityService>().verifyPin(
-      _pinController.text,
-    );
-    if (!mounted) return;
-    if (valid) {
-      Navigator.pop(context, _pinController.text);
-      return;
+    final pin = _pinController.text;
+    String message;
+    try {
+      final valid =
+          pin.length == 6 && await sl<TrackerSecurityService>().verifyPin(pin);
+      if (!mounted) return;
+      if (valid) {
+        Navigator.pop(context, pin);
+        return;
+      }
+      message = context.l10n.incorrectSecurityPin;
+    } catch (error) {
+      if (!mounted) return;
+      message = pinErrorMessage(context, error);
     }
     setState(() {
       _verifyingPin = false;
-      _error = context.l10n.incorrectSecurityPin;
+      _error = message;
       _pinController.clear();
     });
   }
@@ -81,6 +96,7 @@ class _TrackerPinAuthorizationDialogState
           const SizedBox(height: 16),
           TextField(
             controller: _pinController,
+            enabled: !_verifyingPin,
             autofocus: true,
             obscureText: true,
             keyboardType: TextInputType.number,

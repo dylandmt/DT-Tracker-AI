@@ -4,9 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/route_constants.dart';
-import '../../../../core/permissions/permission_handler.dart';
-import '../../../../core/permissions/permission_status.dart';
-import '../../../../core/notifications/notification_service.dart';
 import '../../../../core/onboarding/onboarding_controller.dart';
 import '../../../../core/security/tracker_security_service.dart';
 import '../../../../core/utils/extensions.dart';
@@ -30,30 +27,15 @@ class SplashPage extends StatelessWidget {
             context.go('${RouteConstants.onboarding}?userId=${user.id}');
             return;
           }
-          // Gate by required permissions: location + notifications
-          final handler = sl<AppPermissionHandler>();
-          final hasLocation = await handler.isGranted(AppPermission.location);
-          final hasNotifications = await sl<NotificationService>()
-              .notificationPermissionStatus()
-              .then((status) => status.isGranted);
-
-          final target = resolvePostAuthRoute(
-            hasLocation: hasLocation,
-            hasNotifications: hasNotifications,
-          );
-          if (!context.mounted) return;
-
-          if (target == RouteConstants.home) {
-            final hasPin = await sl<TrackerSecurityService>().hasPin();
-            if (!context.mounted) return;
-
-            if (!hasPin) {
-              context.go(RouteConstants.setupSecurityPin);
-              return;
-            }
+          try {
+            final target = await resolvePostAuthRoute(
+              sl<TrackerSecurityService>(),
+            );
+            if (context.mounted) context.go(target);
+          } catch (_) {
+            // Setup allows retrying the PIN lookup without granting permissions.
+            if (context.mounted) context.go(RouteConstants.setup);
           }
-
-          context.go(target);
         } else if (state.isUnauthenticated) {
           context.go(RouteConstants.login);
         }

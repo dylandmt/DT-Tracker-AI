@@ -1,3 +1,6 @@
+import 'package:firebase_auth/firebase_auth.dart' as fb;
+import 'package:dt_tracker_ai/config/environment/environment.dart';
+import 'package:dt_tracker_ai/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,6 +29,14 @@ import 'package:dt_tracker_ai/features/settings/presentation/pages/settings_page
 import 'package:dt_tracker_ai/features/settings/presentation/pages/delete_account_page.dart';
 import 'package:dt_tracker_ai/injection_container.dart';
 import 'package:dt_tracker_ai/l10n/app_localizations.dart';
+
+class _AuthSource extends Mock implements AuthRemoteDataSource {}
+
+class _ActiveUser extends Mock implements fb.User {}
+
+class _TokenResult extends Mock implements fb.IdTokenResult {}
+
+class _ReauthResult extends Mock implements fb.UserCredential {}
 
 class _MockSignInWithEmail extends Mock implements SignInWithEmail {}
 
@@ -241,21 +252,55 @@ void main() {
     },
   );
 
-  testWidgets('confirming deletion sends exactly one account deletion event', (
-    tester,
-  ) async {
-    await pumpSettings(tester, AuthState.authenticated(user));
+  testWidgets(
+    'deletion requires reauthentication before dispatching a single event',
+    (tester) async {
+      final source = _AuthSource();
+      final current = _ActiveUser();
+      final token = _TokenResult();
+      sl.registerSingleton<AuthRemoteDataSource>(source);
+      registerFallbackValue(
+        fb.EmailAuthProvider.credential(email: user.email, password: 'fixture'),
+      );
+      when(() => source.getCurrentUser()).thenReturn(current);
+      when(() => current.email).thenReturn(user.email);
+      when(() => current.uid).thenReturn(user.id);
+      when(
+        () => current.tenantId,
+      ).thenReturn(EnvironmentConfig.firebaseAuthTenantId);
+      when(() => current.getIdTokenResult()).thenAnswer((_) async => token);
+      when(() => token.signInProvider).thenReturn('password');
+      when(
+        () => current.reauthenticateWithCredential(any()),
+      ).thenAnswer((_) async => _ReauthResult());
+      when(() => current.getIdToken(true)).thenAnswer((_) async => 'refreshed');
+      await pumpSettings(tester, AuthState.authenticated(user));
 
-    await tester.tap(deleteAccountTile());
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Delete account'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Delete account').last);
-    await tester.pumpAndSettle();
+      await tester.tap(deleteAccountTile());
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Delete account'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Delete account').last,
+      );
+      await tester.pumpAndSettle();
 
-    expect(bloc.events, hasLength(1));
-    expect(bloc.events.single, isA<AccountDeletionRequested>());
-  });
+      expect(bloc.events, isEmpty);
+      expect(find.byType(TextField), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'test-password');
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(FilledButton),
+        ),
+      );
+      await tester.pumpAndSettle();
+      verify(() => current.reauthenticateWithCredential(any())).called(1);
+      verify(() => current.getIdToken(true)).called(1);
+      expect(bloc.events, hasLength(1));
+      expect(bloc.events.single, isA<AccountDeletionRequested>());
+    },
+  );
 
   testWidgets('disables account deletion while auth is loading', (
     tester,

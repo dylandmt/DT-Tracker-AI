@@ -2,10 +2,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
-import 'package:firebase_storage/firebase_storage.dart';
+import 'core/photos/photo_api.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -113,13 +112,12 @@ Future<void> initializeDependencies() async {
   sl.registerLazySingleton<FirebaseDatabase>(
     () => FirebaseConfig.getRealtimeDatabase(),
   );
-  sl.registerLazySingleton<FirebaseStorage>(() => FirebaseConfig.getStorage());
+  sl.registerLazySingleton<PhotoApi>(() => PhotoApi(sl()));
   sl.registerLazySingleton<FirebaseMessaging>(() => FirebaseMessaging.instance);
   sl.registerLazySingleton<FlutterLocalNotificationsPlugin>(
     FlutterLocalNotificationsPlugin.new,
   );
   sl.registerLazySingleton<Uuid>(Uuid.new);
-  sl.registerLazySingleton<FlutterSecureStorage>(FlutterSecureStorage.new);
   sl.registerLazySingleton<LocalAuthentication>(LocalAuthentication.new);
 
   // Connectivity
@@ -156,6 +154,7 @@ Future<void> initializeDependencies() async {
   );
   sl.registerLazySingleton<NotificationService>(
     () => NotificationService(
+      auth: sl(),
       messaging: sl(),
       localNotifications: sl(),
       preferences: sl(),
@@ -182,7 +181,7 @@ Future<void> initializeDependencies() async {
   );
 
   sl.registerLazySingleton<ProfileImageDataSource>(
-    () => ProfileImageDataSourceImpl(storage: sl(), imageCompressor: sl()),
+    () => ProfileImageDataSourceImpl(api: sl(), imageCompressor: sl()),
   );
 
   // Repositories
@@ -293,7 +292,7 @@ Future<void> initializeDependencies() async {
   );
 
   sl.registerLazySingleton<VehicleImageDataSource>(
-    () => VehicleImageDataSourceImpl(storage: sl(), imageCompressor: sl()),
+    () => VehicleImageDataSourceImpl(api: sl(), imageCompressor: sl()),
   );
 
   // Repositories

@@ -12,7 +12,7 @@ class TripPointModel extends TripPointEntity {
 
   /// Create from RTDB history data
   factory TripPointModel.fromRtdb(Map<dynamic, dynamic> data) {
-    int _normalizeTsFromAny(dynamic ts) {
+    int normalizeTsFromAny(dynamic ts) {
       if (ts == null) return 0;
       int? t;
       if (ts is num) t = ts.toInt();
@@ -24,17 +24,17 @@ class TripPointModel extends TripPointEntity {
 
     // Accept ts or timestamp
     final tsMs = data.containsKey('ts')
-        ? _normalizeTsFromAny(data['ts'])
-        : _normalizeTsFromAny(data['timestamp']);
+        ? normalizeTsFromAny(data['ts'])
+        : normalizeTsFromAny(data['timestamp']);
 
-    double _toDouble(dynamic v) {
+    double toDouble(dynamic v) {
       if (v == null) return 0.0;
       if (v is num) return v.toDouble();
       if (v is String) return double.tryParse(v) ?? 0.0;
       return 0.0;
     }
 
-    int _toInt(dynamic v) {
+    int toInt(dynamic v) {
       if (v == null) return 0;
       if (v is num) return v.toInt();
       if (v is String) return int.tryParse(v) ?? 0;
@@ -45,10 +45,10 @@ class TripPointModel extends TripPointEntity {
       timestamp: data['datetime'] != null
           ? DateTime.parse(data['datetime'] as String)
           : DateTime.fromMillisecondsSinceEpoch(tsMs),
-      latitude: _toDouble(data['lat']),
-      longitude: _toDouble(data['lng'] ?? data['lon']),
-      speed: _toDouble(data['speed']),
-      battery: _toInt(data['battery']),
+      latitude: toDouble(data['lat']),
+      longitude: toDouble(data['lng'] ?? data['lon']),
+      speed: toDouble(data['speed']),
+      battery: toInt(data['battery']),
     );
   }
 

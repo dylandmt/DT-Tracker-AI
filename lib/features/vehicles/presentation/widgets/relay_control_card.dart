@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../../../core/design/dt_components.dart';
 import '../../../../core/design/dt_design_tokens.dart';
 import '../../../../core/errors/exceptions.dart';
+import '../../../../core/security/recent_auth.dart';
 import '../../../../core/utils/extensions.dart';
 import '../../../../injection_container.dart';
 import '../../data/datasources/tracker_backend_datasource.dart';
@@ -81,8 +82,8 @@ class _RelayControlCardState extends State<RelayControlCard> {
     } on ServerException catch (error) {
       if (mounted) {
         await _showErrorDialog(
-          error.errorCode == 'security_pin_invalid'
-              ? context.l10n.incorrectSecurityPin
+          (error.errorCode?.startsWith('security_pin_') ?? false)
+              ? pinErrorMessage(context, error)
               : error.message,
         );
       }
@@ -185,7 +186,8 @@ class _RelayControlCardState extends State<RelayControlCard> {
     // A requested OFF state must never be presented as an applied OFF state.
     final isStateKnown = reportedState == 'ON' || reportedState == 'OFF';
     final isImmobilized = reportedState == 'OFF';
-    final isConfirmed = commandStatus == 'EXECUTED' &&
+    final isConfirmed =
+        commandStatus == 'EXECUTED' &&
         isStateKnown &&
         reportedState == desiredState;
     final stateColor = isImmobilized
@@ -213,8 +215,8 @@ class _RelayControlCardState extends State<RelayControlCard> {
                   !isStateKnown
                       ? context.l10n.confirmingVehicleState
                       : isImmobilized
-                          ? context.l10n.vehicleImmobilized
-                          : context.l10n.vehicleActive,
+                      ? context.l10n.vehicleImmobilized
+                      : context.l10n.vehicleActive,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -229,13 +231,12 @@ class _RelayControlCardState extends State<RelayControlCard> {
                 isPending
                     ? context.l10n.confirmingVehicleState
                     : isConfirmed
-                        ? context.l10n.vehicleStateConfirmed
-                        : commandStatus == 'EXPIRED' ||
-                                commandStatus == 'FAILED'
-                            ? 'Comando: $commandStatus'
-                            : commandStatus == 'EXECUTED'
-                                ? context.l10n.confirmingVehicleState
-                                : 'Estado no confirmado',
+                    ? context.l10n.vehicleStateConfirmed
+                    : commandStatus == 'EXPIRED' || commandStatus == 'FAILED'
+                    ? 'Comando: $commandStatus'
+                    : commandStatus == 'EXECUTED'
+                    ? context.l10n.confirmingVehicleState
+                    : 'Estado no confirmado',
               ),
               if (isPending) ...[
                 const SizedBox(height: 8),

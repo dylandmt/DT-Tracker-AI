@@ -1,9 +1,11 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:biometric_signature/biometric_signature.dart' as signature;
 import 'package:flutter/foundation.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config/environment/environment.dart';
+import 'biometric_login.dart';
 
 enum BiometricMethod {
   unavailable,
@@ -16,9 +18,10 @@ enum BiometricMethod {
 }
 
 /// Device-local opt-in. The OS owns biometric enrollment and verification.
-/// This never creates a Firebase session or replaces recent authentication.
+/// An existing session can be unlocked independently of a new sign-in.
 class BiometricAccess extends ChangeNotifier {
-  BiometricAccess(this._auth, this._local, this._prefs);
+  BiometricAccess(this._auth, this._local, this._prefs, {this.login});
+  final BiometricLogin? login;
 
   final FirebaseAuth _auth;
   final LocalAuthentication _local;
@@ -49,6 +52,22 @@ class BiometricAccess extends ChangeNotifier {
             : BiometricMethod.unavailable;
       }
       final ios = defaultTargetPlatform == TargetPlatform.iOS;
+      final registration = login;
+      if (registration != null) {
+        final available = await registration.keys.biometricAuthAvailable();
+        if (available.canAuthenticate != true) {
+          return BiometricMethod.unavailable;
+        }
+        final sensors = available.availableBiometrics;
+        if (!ios && sensors != null && sensors.length == 1) {
+          if (sensors.single == signature.BiometricType.fingerprint) {
+            return BiometricMethod.fingerprint;
+          }
+          if (sensors.single == signature.BiometricType.face) {
+            return BiometricMethod.face;
+          }
+        }
+      }
       if (methods.contains(BiometricType.face)) {
         return ios ? BiometricMethod.faceId : BiometricMethod.face;
       }
@@ -84,14 +103,26 @@ class BiometricAccess extends ChangeNotifier {
   Future<bool> setEnabled(bool value, String reason) async {
     final key = _key;
     if (key == null || _prompting) return false;
-    if (value && !await _verify(reason)) return false;
-    if (key != _key) return false;
     try {
+      final registration = login;
+      if (registration != null) {
+        _prompting = true;
+        if (value) {
+          if (!await registration.enroll(reason)) return false;
+        } else {
+          await registration.disable();
+        }
+      } else if (value && !await _verify(reason)) {
+        return false;
+      }
+      if (key != _key) return false;
       final saved = await _prefs.setBool(key, value);
       notifyListeners();
       return saved;
     } catch (_) {
       return false;
+    } finally {
+      _prompting = false;
     }
   }
 

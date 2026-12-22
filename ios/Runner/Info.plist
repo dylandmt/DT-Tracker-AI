@@ -55,7 +55,7 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>DT Tracker uses your location to center the map on your position when using the app.</string>
 	<key>NSFaceIDUsageDescription</key>
-	<string>DT Tracker uses Face ID to unlock your session after inactivity when you enable biometric access.</string>
+	<string>DT Tracker uses Face ID to sign in and unlock your session when you enable biometric access.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>DT Tracker uses your photo library to select vehicle and profile photos.</string>
 	<key>UIApplicationSceneManifest</key>

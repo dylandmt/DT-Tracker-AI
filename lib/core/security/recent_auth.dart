@@ -48,10 +48,18 @@ Future<bool> ensureRecentAuth(
     if (user == null || !sameUser()) throw const AuthException();
     final info = await user.getIdTokenResult();
     if (!context.mounted || !sameUser()) return false;
-    if (!force && !needsAuthentication(info.authTime, DateTime.now())) {
+    final custom = info.signInProvider == 'custom';
+    if (!custom &&
+        !force &&
+        !needsAuthentication(info.authTime, DateTime.now())) {
       return true;
     }
-    final google = info.signInProvider == 'google.com';
+    final google =
+        info.signInProvider == 'google.com' ||
+        (custom &&
+            user.providerData.any(
+              (provider) => provider.providerId == 'google.com',
+            ));
     final answer = await showDialog<String>(
       context: context,
       barrierDismissible: false,

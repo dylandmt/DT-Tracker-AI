@@ -123,6 +123,7 @@ class _SessionGuardState extends State<SessionGuard>
       unawaited(_exit());
       return;
     }
+    unawaited(widget.biometrics.login?.selectAccount(user));
     _show(SessionPhase.checking);
     unawaited(_validate());
   }

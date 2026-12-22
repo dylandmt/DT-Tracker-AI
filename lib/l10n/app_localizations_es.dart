@@ -22,7 +22,34 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get bioSetup =>
-      'Tras 15 minutos sin actividad, desbloquea DT Tracker con la biometría registrada en este dispositivo. Cualquier persona con biometría registrada aquí podrá acceder.';
+      'Usa la biometría para iniciar sesión y volver tras 15 minutos de inactividad. Cualquier persona con biometría registrada en este dispositivo podrá acceder.';
+
+  @override
+  String get bioRegisterLogin => 'Completar registro para iniciar sesión';
+
+  @override
+  String get bioLogin => 'Entrar con biometría';
+
+  @override
+  String get bioLoginFaceId => 'Entrar con Face ID';
+
+  @override
+  String get bioLoginTouchId => 'Entrar con Touch ID';
+
+  @override
+  String get bioLoginFinger => 'Entrar con huella';
+
+  @override
+  String get bioLoginReason =>
+      'Confirma tu identidad para iniciar sesión en DT Tracker.';
+
+  @override
+  String get bioLoginFailed =>
+      'No se pudo iniciar sesión con biometría. Inténtalo de nuevo o usa tu correo o Google.';
+
+  @override
+  String get bioLoginRevoked =>
+      'Inicia sesión con tu correo o Google y vuelve a registrar la biometría en Ajustes.';
 
   @override
   String get bioEnrollFirst =>

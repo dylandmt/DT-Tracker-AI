@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -55,7 +56,20 @@ class AppRouter {
   static final GoRouter _router = GoRouter(
     navigatorKey: _rootNavigatorKey,
     initialLocation: RouteConstants.splash,
-    debugLogDiagnostics: true,
+    debugLogDiagnostics: false,
+    redirect: (_, state) {
+      const open = {
+        RouteConstants.splash,
+        RouteConstants.login,
+        RouteConstants.register,
+        RouteConstants.forgotPassword,
+      };
+      if (!open.contains(state.uri.path) &&
+          FirebaseAuth.instance.currentUser == null) {
+        return RouteConstants.login;
+      }
+      return null;
+    },
     routes: [
       // Auth routes (outside shell)
       GoRoute(

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/constants/route_constants.dart';
 import '../../../../core/permissions/permission_handler.dart';
 import '../../../../core/permissions/permission_status.dart';
 import '../../../../core/notifications/notification_service.dart';
@@ -10,7 +9,9 @@ import '../../../../core/security/tracker_security_service.dart';
 import '../../../../core/utils/extensions.dart';
 import '../../../../injection_container.dart';
 
-/// Setup page to ensure required permissions (location + notifications)
+import '../../../auth/utils/permission_gate.dart';
+
+/// Optional preferences, also available from Settings.
 class SetupPermissionsPage extends StatefulWidget {
   const SetupPermissionsPage({super.key});
 
@@ -27,9 +28,7 @@ class _SetupPermissionsPageState extends State<SetupPermissionsPage>
   AppPermissionStatus _notification = AppPermissionStatus.unknown;
   bool _locationServicesEnabled = true;
 
-  bool get _allGranted => _location.isGranted && _notification.isGranted;
-
-  bool get _readyToContinue => _allGranted;
+  bool _continuing = false;
 
   @override
   void initState() {
@@ -48,24 +47,33 @@ class _SetupPermissionsPageState extends State<SetupPermissionsPage>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _refreshStatuses();
+      _notificationService.syncIfAuthorized();
     }
   }
 
   Future<void> _refreshStatuses() async {
-    final loc = await _handler.checkPermission(AppPermission.location);
-    final noti = await _notificationService.notificationPermissionStatus();
-    final servicesEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!mounted) return;
-    setState(() {
-      _location = loc;
-      _notification = noti;
-      _locationServicesEnabled = servicesEnabled;
-    });
+    try {
+      final loc = await _handler.checkPermission(AppPermission.location);
+      final noti = await _notificationService.notificationPermissionStatus();
+      final servicesEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!mounted) return;
+      setState(() {
+        _location = loc;
+        _notification = noti;
+        _locationServicesEnabled = servicesEnabled;
+      });
+    } catch (_) {
+      // Permission APIs may be unavailable. Continue remains accessible.
+    }
   }
 
   Future<void> _request(AppPermission permission) async {
     if (permission == AppPermission.notification) {
-      await _notificationService.requestPermissionAndRegister();
+      final result = await _notificationService.requestPermissionAndRegister();
+      if (mounted && !result.isGranted) {
+        setState(() => _notification = AppPermissionStatus.permanentlyDenied);
+        return;
+      }
     } else {
       await _handler.ensurePermission(permission);
     }
@@ -77,11 +85,19 @@ class _SetupPermissionsPageState extends State<SetupPermissionsPage>
   }
 
   Future<void> _continueSetup() async {
-    if (!await sl<TrackerSecurityService>().hasPin() && mounted) {
-      context.go(RouteConstants.setupSecurityPin);
+    if (context.canPop()) {
+      context.pop();
       return;
     }
-    if (mounted) context.go(RouteConstants.home);
+    setState(() => _continuing = true);
+    try {
+      final route = await resolvePostAuthRoute(sl<TrackerSecurityService>());
+      if (mounted) context.go(route);
+    } catch (_) {
+      if (mounted) context.showErrorSnackBar(context.l10n.pinLookupFailed);
+    } finally {
+      if (mounted) setState(() => _continuing = false);
+    }
   }
 
   @override
@@ -115,13 +131,13 @@ class _SetupPermissionsPageState extends State<SetupPermissionsPage>
             ),
           ),
           const SizedBox(height: 16),
-          // Location services status
-          _ServicesTile(
-            enabled: _locationServicesEnabled,
-            onOpenSettings: () async {
-              await Geolocator.openLocationSettings();
-            },
-          ),
+          if (_location.isGranted)
+            _ServicesTile(
+              enabled: _locationServicesEnabled,
+              onOpenSettings: () async {
+                await Geolocator.openLocationSettings();
+              },
+            ),
           const SizedBox(height: 8),
           _PermissionTile(
             icon: Icons.location_on,
@@ -141,19 +157,8 @@ class _SetupPermissionsPageState extends State<SetupPermissionsPage>
             onOpenSettings: () => _openSettings(AppPermission.notification),
           ),
           const SizedBox(height: 24),
-          // Request all
-          OutlinedButton.icon(
-            onPressed: () async {
-              await _handler.ensurePermission(AppPermission.location);
-              await _notificationService.requestPermissionAndRegister();
-              await _refreshStatuses();
-            },
-            icon: const Icon(Icons.fact_check),
-            label: Text(context.l10n.requestAll),
-          ),
-          const SizedBox(height: 12),
           FilledButton(
-            onPressed: _readyToContinue ? _continueSetup : null,
+            onPressed: _continuing ? null : _continueSetup,
             child: Text(context.l10n.continueLabel),
           ),
           const SizedBox(height: 8),
@@ -240,7 +245,9 @@ class _PermissionTile extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Row(
+                Wrap(
+                  spacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Container(
                       padding: const EdgeInsets.symmetric(
@@ -266,13 +273,14 @@ class _PermissionTile extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const Spacer(),
                     if (!granted && !needsSettings)
                       OutlinedButton(
                         onPressed: onRequest,
                         child: Text(context.l10n.allow),
                       ),
-                    if (needsSettings)
+                    if (needsSettings ||
+                        granted ||
+                        status == AppPermissionStatus.denied)
                       OutlinedButton(
                         onPressed: onOpenSettings,
                         child: Text(context.l10n.openSettings),
@@ -331,7 +339,9 @@ class _ServicesTile extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Row(
+                Wrap(
+                  spacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Container(
                       padding: const EdgeInsets.symmetric(
@@ -353,7 +363,6 @@ class _ServicesTile extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const Spacer(),
                     if (!enabled)
                       OutlinedButton(
                         onPressed: onOpenSettings,

@@ -1,3 +1,4 @@
+import 'package:dt_tracker_ai/core/photos/private_photo.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/utils/extensions.dart';
@@ -238,7 +239,8 @@ class _ShareLocationPageState extends State<ShareLocationPage> {
     final photoUrl = _photoUrl(user);
     return CircleAvatar(
       radius: 26,
-      foregroundImage: photoUrl == null ? null : NetworkImage(photoUrl),
+      foregroundImage: photoUrl == null ? null : PrivatePhotoProvider(photoUrl),
+      onForegroundImageError: photoUrl == null ? null : (_, _) {},
       child: Text(_name(user).isEmpty ? '?' : _name(user)[0].toUpperCase()),
     );
   }

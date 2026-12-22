@@ -14,6 +14,8 @@ abstract class AuthRemoteDataSource {
   /// Sign in with Google
   Future<User> signInWithGoogle();
 
+  Future<AuthCredential> googleCredential();
+
   /// Sign up with email and password
   Future<User> signUpWithEmail({
     required String email,
@@ -34,9 +36,6 @@ abstract class AuthRemoteDataSource {
 
   /// Update user display name
   Future<void> updateDisplayName(String displayName);
-
-  /// Update user photo URL
-  Future<void> updatePhotoUrl(String photoUrl);
 }
 
 /// Implementation of AuthRemoteDataSource using Firebase Auth
@@ -84,18 +83,18 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }
 
   @override
+  Future<AuthCredential> googleCredential() async {
+    await _ensureGoogleInitialized();
+    final account = await googleSignIn.authenticate();
+    return GoogleAuthProvider.credential(
+      idToken: account.authentication.idToken,
+    );
+  }
+
+  @override
   Future<User> signInWithGoogle() async {
     try {
-      await _ensureGoogleInitialized();
-
-      final googleUser = await googleSignIn.authenticate();
-
-      final googleAuth = googleUser.authentication;
-
-      final credential = GoogleAuthProvider.credential(
-        idToken: googleAuth.idToken,
-      );
-
+      final credential = await googleCredential();
       final userCredential = await firebaseAuth.signInWithCredential(
         credential,
       );
@@ -203,25 +202,6 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     } on FirebaseAuthException catch (e) {
       throw AuthException(
         message: e.message ?? 'Failed to update display name',
-        code: e.code,
-      );
-    } catch (e) {
-      if (e is AuthException) rethrow;
-      throw AuthException(message: e.toString());
-    }
-  }
-
-  @override
-  Future<void> updatePhotoUrl(String photoUrl) async {
-    try {
-      final user = firebaseAuth.currentUser;
-      if (user == null) {
-        throw const AuthException(message: 'No user is currently signed in');
-      }
-      await user.updatePhotoURL(photoUrl);
-    } on FirebaseAuthException catch (e) {
-      throw AuthException(
-        message: e.message ?? 'Failed to update photo URL',
         code: e.code,
       );
     } catch (e) {

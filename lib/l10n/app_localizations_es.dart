@@ -120,10 +120,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get privacyPolicy => 'Política de privacidad';
 
   @override
-  String get privacyPolicyDescription => 'Consulta cómo DT Tracker trata tus datos';
+  String get privacyPolicyDescription =>
+      'Consulta cómo DT Tracker trata tus datos';
 
   @override
-  String get privacyPolicyOpenFailed => 'No se pudo abrir la política de privacidad.';
+  String get privacyPolicyOpenFailed =>
+      'No se pudo abrir la política de privacidad.';
 
   @override
   String get helpAndSupport => 'Ayuda y soporte';
@@ -589,28 +591,30 @@ class AppLocalizationsEs extends AppLocalizations {
   String get saveChanges => 'Guardar cambios';
 
   @override
-  String get setupPermissions => 'Configurar permisos';
+  String get pinLookupFailed =>
+      'No se pudo comprobar el PIN. Revisa tu conexión e inténtalo de nuevo.';
 
   @override
-  String get whyWeAsk => 'Por que lo pedimos';
+  String get setupPermissions => 'Permisos opcionales';
+
+  @override
+  String get whyWeAsk => '¿Por qué los pedimos?';
 
   @override
   String get permissionsIntro =>
-      'Permite estos permisos para activar el seguimiento y las alertas en tiempo real.';
+      'Puedes consultar tus vehículos sin dar estos permisos. Cámbialos cuando quieras en Ajustes.';
 
   @override
-  String get locationWhileUsingApp => 'Ubicacion (mientras usas la aplicacion)';
+  String get locationWhileUsingApp => 'Ubicación al usar la app';
 
   @override
-  String get locationTrackingRequired =>
-      'Necesaria para el mapa y el seguimiento';
+  String get locationTrackingRequired => 'Centra el mapa en tu posición.';
 
   @override
   String get notifications => 'Notificaciones';
 
   @override
-  String get notificationsRequired =>
-      'Necesarias para avisarte sobre eventos del rastreador';
+  String get notificationsRequired => 'Recibe alertas sobre tus vehículos.';
 
   @override
   String get requestAll => 'Solicitar todos';
@@ -622,11 +626,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get refresh => 'Actualizar';
 
   @override
-  String get whyWeNeedThese => 'Por que necesitamos estos permisos';
+  String get whyWeNeedThese => '¿Para qué sirven estos permisos?';
 
   @override
   String get permissionsExplanation =>
-      'Ubicacion: necesaria para mostrar tus vehiculos en el mapa y centrarlo en tu posicion.\n\nNotificaciones: se usan para informarte sobre eventos importantes del rastreador.\n\nPuedes cambiarlos cuando quieras en Configuracion.';
+      'La ubicación del teléfono permite mostrar tu posición en el mapa. Las notificaciones te avisan de eventos del rastreador. Ambas son opcionales.';
 
   @override
   String get ok => 'Aceptar';
@@ -644,14 +648,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get allow => 'Permitir';
 
   @override
-  String get openSettings => 'Abrir configuracion';
+  String get openSettings => 'Abrir ajustes';
 
   @override
-  String get locationServices => 'Servicios de ubicacion';
+  String get locationServices => 'Ubicación del teléfono';
 
   @override
   String get locationServicesRequired =>
-      'Deben estar activados por el sistema para proporcionar actualizaciones GPS.';
+      'Actívalos para ver tu posición en el mapa.';
 
   @override
   String get on => 'Activado';
@@ -1273,6 +1277,25 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get changeSecurityPin => 'Cambiar PIN de seguridad';
+
+  @override
+  String get confirmIdentity => 'Confirma tu identidad';
+
+  @override
+  String get identityFailed =>
+      'No se pudo verificar tu identidad. Inténtalo de nuevo.';
+
+  @override
+  String get pinRequestFailed =>
+      'No se pudo completar la operación. Comprueba el estado del PIN.';
+
+  @override
+  String get pinTryLater => 'Demasiados intentos. Inténtalo más tarde.';
+
+  @override
+  String pinRetryAfter(int seconds) {
+    return 'Demasiados intentos. Inténtalo de nuevo en $seconds s.';
+  }
 
   @override
   String get securityPin => 'PIN de seguridad';

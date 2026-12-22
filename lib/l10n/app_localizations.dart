@@ -1094,10 +1094,16 @@ abstract class AppLocalizations {
   /// **'Save changes'**
   String get saveChanges;
 
+  /// No description provided for @pinLookupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check your PIN. Check your connection and try again.'**
+  String get pinLookupFailed;
+
   /// No description provided for @setupPermissions.
   ///
   /// In en, this message translates to:
-  /// **'Setup Permissions'**
+  /// **'Optional permissions'**
   String get setupPermissions;
 
   /// No description provided for @whyWeAsk.
@@ -1109,19 +1115,19 @@ abstract class AppLocalizations {
   /// No description provided for @permissionsIntro.
   ///
   /// In en, this message translates to:
-  /// **'Allow these permissions to enable real-time tracking and alerts.'**
+  /// **'You can view your vehicles without these permissions. Change them anytime in Settings.'**
   String get permissionsIntro;
 
   /// No description provided for @locationWhileUsingApp.
   ///
   /// In en, this message translates to:
-  /// **'Location (While Using the App)'**
+  /// **'Location while using the app'**
   String get locationWhileUsingApp;
 
   /// No description provided for @locationTrackingRequired.
   ///
   /// In en, this message translates to:
-  /// **'Required for map and tracking features'**
+  /// **'Center the map on your position.'**
   String get locationTrackingRequired;
 
   /// No description provided for @notifications.
@@ -1133,7 +1139,7 @@ abstract class AppLocalizations {
   /// No description provided for @notificationsRequired.
   ///
   /// In en, this message translates to:
-  /// **'Needed to alert you about tracker events'**
+  /// **'Receive alerts about your vehicles.'**
   String get notificationsRequired;
 
   /// No description provided for @requestAll.
@@ -1157,13 +1163,13 @@ abstract class AppLocalizations {
   /// No description provided for @whyWeNeedThese.
   ///
   /// In en, this message translates to:
-  /// **'Why We Need These'**
+  /// **'How permissions are used'**
   String get whyWeNeedThese;
 
   /// No description provided for @permissionsExplanation.
   ///
   /// In en, this message translates to:
-  /// **'Location: required to show your vehicles on the map and to center the map on your position.\n\nNotifications: used to inform you about important tracker events (e.g., status changes, alerts).\n\nYou can change these anytime in Settings.'**
+  /// **'Phone location shows your position on the map. Notifications alert you to tracker events. Both are optional.'**
   String get permissionsExplanation;
 
   /// No description provided for @ok.
@@ -1199,19 +1205,19 @@ abstract class AppLocalizations {
   /// No description provided for @openSettings.
   ///
   /// In en, this message translates to:
-  /// **'Open Settings'**
+  /// **'Open settings'**
   String get openSettings;
 
   /// No description provided for @locationServices.
   ///
   /// In en, this message translates to:
-  /// **'Location Services'**
+  /// **'Phone location'**
   String get locationServices;
 
   /// No description provided for @locationServicesRequired.
   ///
   /// In en, this message translates to:
-  /// **'Must be enabled by the system to provide GPS updates.'**
+  /// **'Enable to see your position on the map.'**
   String get locationServicesRequired;
 
   /// No description provided for @on.
@@ -2329,6 +2335,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Change security PIN'**
   String get changeSecurityPin;
+
+  /// No description provided for @confirmIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your identity'**
+  String get confirmIdentity;
+
+  /// No description provided for @identityFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not verify your identity. Try again.'**
+  String get identityFailed;
+
+  /// No description provided for @pinRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not complete the request. Check your PIN status.'**
+  String get pinRequestFailed;
+
+  /// No description provided for @pinTryLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Try again later.'**
+  String get pinTryLater;
+
+  /// No description provided for @pinRetryAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Try again in {seconds} s.'**
+  String pinRetryAfter(int seconds);
 
   /// No description provided for @securityPin.
   ///

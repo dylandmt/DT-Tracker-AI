@@ -6,7 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../../config/environment/environment.dart';
 import '../errors/exceptions.dart';
 
-/// Manages the server-backed unlink PIN.
+/// Manages the server-backed unlink PIN and session checks.
 class TrackerSecurityService {
   TrackerSecurityService({required FirebaseAuth firebaseAuth, String? baseUrl})
     : _firebaseAuth = firebaseAuth,
@@ -21,21 +21,39 @@ class TrackerSecurityService {
     Map<String, dynamic>? body,
   }) async {
     final user = _firebaseAuth.currentUser;
-    if (user == null) {
+    if (user == null ||
+        user.tenantId != EnvironmentConfig.firebaseAuthTenantId) {
       throw const AuthException(message: 'User not authenticated');
     }
 
     final client = HttpClient();
     try {
+      final token = await user.getIdToken();
+      if (token == null ||
+          token.isEmpty ||
+          _firebaseAuth.currentUser?.uid != user.uid) {
+        throw const AuthException();
+      }
+      client.connectionTimeout = const Duration(seconds: 15);
       final request = await client.openUrl(method, Uri.parse('$_baseUrl$path'));
-      request.headers.set(
-        HttpHeaders.authorizationHeader,
-        'Bearer ${await user.getIdToken()}',
-      );
+      request.followRedirects = false;
+      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
       request.headers.set(HttpHeaders.contentTypeHeader, 'application/json');
       if (body != null) request.add(utf8.encode(jsonEncode(body)));
 
-      final response = await request.close();
+      final response = await request.close().timeout(
+        const Duration(seconds: 15),
+      );
+      if (path.startsWith('/session')) {
+        await response.drain<void>();
+        if (response.statusCode != 204) {
+          throw ServerException(
+            message: 'Session check failed',
+            statusCode: response.statusCode,
+          );
+        }
+        return {};
+      }
       final responseBody = await response.transform(utf8.decoder).join();
       if (response.statusCode >= 200 && response.statusCode < 300) {
         return responseBody.isEmpty
@@ -51,21 +69,39 @@ class TrackerSecurityService {
             decoded['message']?.toString() ?? 'HTTP ${response.statusCode}',
         statusCode: response.statusCode,
         errorCode: decoded['error']?.toString(),
+        retryAfterSeconds: int.tryParse(
+          response.headers.value(HttpHeaders.retryAfterHeader) ?? '',
+        ),
       );
+    } on FirebaseAuthException {
+      rethrow;
+    } on AuthException {
+      rethrow;
     } on ServerException {
       rethrow;
-    } catch (error) {
-      throw ServerException(message: 'Security PIN request failed: $error');
+    } catch (_) {
+      throw const ServerException(message: 'Security PIN request failed');
     } finally {
-      client.close();
+      client.close(force: true);
     }
+  }
+
+  Future<void> checkSession() async {
+    await _request('GET', '/session');
+  }
+
+  Future<void> revokeSessions() async {
+    await _request('POST', '/session/revoke-all');
   }
 
   Future<bool> hasPin() async {
     final response = await _request('GET', '/users/me/security-pin');
     final securityPin = response['securityPin'];
-    return securityPin is Map<String, dynamic> &&
-        securityPin['configured'] == true;
+    if (securityPin is! Map<String, dynamic> ||
+        securityPin['configured'] is! bool) {
+      throw const ServerException(message: 'Invalid PIN status');
+    }
+    return securityPin['configured'] as bool;
   }
 
   Future<void> savePin(String pin, {String? currentPin}) async {

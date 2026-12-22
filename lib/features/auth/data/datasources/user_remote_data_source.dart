@@ -62,7 +62,9 @@ class UserRemoteDataSourceImpl implements UserRemoteDataSource {
   @override
   Future<void> updateUser(UserModel user) async {
     try {
-      await _usersCollection.doc(user.id).update(user.toJson());
+      await _usersCollection
+          .doc(user.id)
+          .update(user.toJson()..remove('photoUrl'));
     } on FirebaseException catch (e) {
       throw ServerException(message: e.message ?? 'Failed to update user');
     } catch (e) {

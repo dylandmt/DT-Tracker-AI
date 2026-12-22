@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:dt_tracker_ai/core/photos/private_photo.dart';
 
 import '../../../../core/permissions/permission_handler.dart';
 import '../../../../core/permissions/permission_status.dart';
@@ -261,7 +261,7 @@ class _ProfilePageState extends State<ProfilePage> {
             final ImageProvider? imageProvider = _selectedImagePath != null
                 ? FileImage(File(_selectedImagePath!))
                 : user.photoUrl != null
-                ? CachedNetworkImageProvider(user.photoUrl!)
+                ? PrivatePhotoProvider(user.photoUrl!)
                 : null;
 
             final heroTag = 'profile-photo-${user.id}';
@@ -292,15 +292,16 @@ class _ProfilePageState extends State<ProfilePage> {
                                 tag: heroTag,
                                 child: CircleAvatar(
                                   radius: 56,
-                                  backgroundImage: imageProvider,
-                                  child: imageProvider == null
-                                      ? Text(
-                                          _avatarInitial(user),
-                                          style: Theme.of(
-                                            context,
-                                          ).textTheme.headlineMedium,
-                                        )
-                                      : null,
+                                  foregroundImage: imageProvider,
+                                  onForegroundImageError: imageProvider == null
+                                      ? null
+                                      : (_, _) {},
+                                  child: Text(
+                                    _avatarInitial(user),
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.headlineMedium,
+                                  ),
                                 ),
                               ),
                             ),

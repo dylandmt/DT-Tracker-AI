@@ -21,7 +21,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
   Future<void> _finish() async {
     await sl<OnboardingController>().completeGeneral(widget.userId);
-    if (mounted) context.go(RouteConstants.splash);
+    if (mounted) context.go(RouteConstants.setup);
   }
 
   @override

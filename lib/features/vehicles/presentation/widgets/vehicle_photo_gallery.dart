@@ -1,4 +1,4 @@
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:dt_tracker_ai/core/photos/private_photo.dart';
 import 'package:flutter/material.dart';
 
 /// Opens all vehicle photos in a full-screen, swipeable gallery.
@@ -63,7 +63,7 @@ class _VehiclePhotoGalleryState extends State<_VehiclePhotoGallery> {
                 minScale: 1,
                 maxScale: 4,
                 child: Center(
-                  child: CachedNetworkImage(
+                  child: PrivatePhoto(
                     imageUrl: widget.imageUrls[index],
                     fit: BoxFit.contain,
                     placeholder: (_, __) => const CircularProgressIndicator(),

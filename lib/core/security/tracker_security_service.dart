@@ -6,7 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../../config/environment/environment.dart';
 import '../errors/exceptions.dart';
 
-/// Manages the server-backed unlink PIN.
+/// Manages the server-backed unlink PIN and session checks.
 class TrackerSecurityService {
   TrackerSecurityService({required FirebaseAuth firebaseAuth, String? baseUrl})
     : _firebaseAuth = firebaseAuth,
@@ -44,6 +44,16 @@ class TrackerSecurityService {
       final response = await request.close().timeout(
         const Duration(seconds: 15),
       );
+      if (path.startsWith('/session')) {
+        await response.drain<void>();
+        if (response.statusCode != 204) {
+          throw ServerException(
+            message: 'Session check failed',
+            statusCode: response.statusCode,
+          );
+        }
+        return {};
+      }
       final responseBody = await response.transform(utf8.decoder).join();
       if (response.statusCode >= 200 && response.statusCode < 300) {
         return responseBody.isEmpty
@@ -63,6 +73,10 @@ class TrackerSecurityService {
           response.headers.value(HttpHeaders.retryAfterHeader) ?? '',
         ),
       );
+    } on FirebaseAuthException {
+      rethrow;
+    } on AuthException {
+      rethrow;
     } on ServerException {
       rethrow;
     } catch (_) {
@@ -70,6 +84,14 @@ class TrackerSecurityService {
     } finally {
       client.close(force: true);
     }
+  }
+
+  Future<void> checkSession() async {
+    await _request('GET', '/session');
+  }
+
+  Future<void> revokeSessions() async {
+    await _request('POST', '/session/revoke-all');
   }
 
   Future<bool> hasPin() async {

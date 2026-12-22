@@ -1,4 +1,4 @@
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:dt_tracker_ai/core/photos/private_photo.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/design/dt_components.dart';
@@ -233,7 +233,7 @@ class _VehicleListPanelState extends State<VehicleListPanel> {
         ),
         child: vehicle.imageUrl == null
             ? const Icon(Icons.directions_car_outlined)
-            : CachedNetworkImage(
+            : PrivatePhoto(
                 imageUrl: vehicle.imageUrl!,
                 fit: BoxFit.cover,
                 errorWidget: (_, _, _) =>

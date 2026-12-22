@@ -1,4 +1,4 @@
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:dt_tracker_ai/core/photos/private_photo.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/design/dt_components.dart';
@@ -84,7 +84,7 @@ class VehicleCard extends StatelessWidget {
             color: context.dtColors.textSecondary,
             size: 34,
           )
-        : CachedNetworkImage(
+        : PrivatePhoto(
             imageUrl: vehicle.primaryImageUrl!,
             fit: BoxFit.cover,
             placeholder: (_, _) => const Center(

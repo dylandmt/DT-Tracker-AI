@@ -352,10 +352,6 @@ class AuthRepositoryImpl implements AuthRepository {
         await authRemoteDataSource.updateDisplayName(displayName);
       }
 
-      if (photoUrl != null && photoUrl != userModel.photoUrl) {
-        await authRemoteDataSource.updatePhotoUrl(photoUrl);
-      }
-
       userModel = UserModel(
         id: userModel.id,
         email: userModel.email,

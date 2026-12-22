@@ -68,7 +68,7 @@ class AuthRepositoryImpl implements AuthRepository {
     } on ServerException catch (e) {
       return Left(ServerFailure(message: e.message));
     } catch (e) {
-      return Left(UnknownFailure(message: e.toString()));
+      return const Left(AuthFailure());
     }
   }
 
@@ -153,7 +153,7 @@ class AuthRepositoryImpl implements AuthRepository {
     } on ServerException catch (e) {
       return Left(ServerFailure(message: e.message));
     } catch (e) {
-      return Left(UnknownFailure(message: e.toString()));
+      return const Left(AuthFailure());
     }
   }
 
@@ -263,9 +263,12 @@ class AuthRepositoryImpl implements AuthRepository {
 
       return const Right(null);
     } on AuthException catch (e) {
+      if (e.code == 'user-not-found' || e.code == 'user-disabled') {
+        return const Right(null);
+      }
       return Left(AuthFailure.fromCode(e.code ?? 'unknown'));
     } catch (e) {
-      return Left(UnknownFailure(message: e.toString()));
+      return const Left(AuthFailure());
     }
   }
 

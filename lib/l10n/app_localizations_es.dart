@@ -534,7 +534,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get checkYourEmail => 'Revisa tu correo';
 
   @override
-  String get passwordResetSentTo => 'Enviamos un enlace de restablecimiento a:';
+  String get passwordResetSentTo =>
+      'Si hay una cuenta asociada, recibirás un enlace en';
 
   @override
   String get resetPasswordInboxInstructions =>

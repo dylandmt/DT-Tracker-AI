@@ -989,7 +989,7 @@ abstract class AppLocalizations {
   /// No description provided for @passwordResetSentTo.
   ///
   /// In en, this message translates to:
-  /// **'We\'ve sent a password reset link to:'**
+  /// **'If an account exists, a reset link will be sent to'**
   String get passwordResetSentTo;
 
   /// No description provided for @resetPasswordInboxInstructions.

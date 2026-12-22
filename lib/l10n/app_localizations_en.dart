@@ -523,7 +523,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get checkYourEmail => 'Check Your Email';
 
   @override
-  String get passwordResetSentTo => 'We\'ve sent a password reset link to:';
+  String get passwordResetSentTo =>
+      'If an account exists, a reset link will be sent to';
 
   @override
   String get resetPasswordInboxInstructions =>

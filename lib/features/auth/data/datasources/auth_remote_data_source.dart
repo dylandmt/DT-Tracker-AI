@@ -44,6 +44,20 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   final GoogleSignIn googleSignIn;
 
   bool _googleInitialized = false;
+  String? _preparedTenant;
+
+  Future<void> _preparePasswordAuth() async {
+    final tenant = firebaseAuth.tenantId;
+    if (tenant == null || tenant == _preparedTenant) return;
+    try {
+      await firebaseAuth.initializeRecaptchaConfig().timeout(
+        const Duration(seconds: 10),
+      );
+      _preparedTenant = tenant;
+    } on Exception {
+      // Firebase still performs its normal server checks. Retry preload next time.
+    }
+  }
 
   AuthRemoteDataSourceImpl({
     required this.firebaseAuth,
@@ -63,6 +77,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     required String password,
   }) async {
     try {
+      await _preparePasswordAuth();
       final userCredential = await firebaseAuth.signInWithEmailAndPassword(
         email: email,
         password: password,
@@ -126,6 +141,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     required String password,
   }) async {
     try {
+      await _preparePasswordAuth();
       final userCredential = await firebaseAuth.createUserWithEmailAndPassword(
         email: email,
         password: password,
@@ -175,6 +191,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   @override
   Future<void> sendPasswordReset({required String email}) async {
     try {
+      await _preparePasswordAuth();
       await firebaseAuth.sendPasswordResetEmail(email: email);
     } on FirebaseAuthException catch (e) {
       throw AuthException(

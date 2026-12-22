@@ -139,6 +139,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     GoogleSignInRequested event,
     Emitter<AuthState> emit,
   ) async {
+    if (state.isLoading) return;
     emit(AuthState.loading());
 
     final result = await signInWithGoogle(const NoParams());
@@ -158,6 +159,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     SignInRequested event,
     Emitter<AuthState> emit,
   ) async {
+    if (state.isLoading) return;
     emit(AuthState.loading());
 
     final result = await signInWithEmail(
@@ -179,6 +181,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     SignUpRequested event,
     Emitter<AuthState> emit,
   ) async {
+    if (state.isLoading) return;
     emit(AuthState.loading());
 
     final result = await signUpWithEmail(
@@ -256,6 +259,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     PasswordResetRequested event,
     Emitter<AuthState> emit,
   ) async {
+    if (state.isLoading) return;
     emit(AuthState.loading());
 
     final result = await sendPasswordReset(

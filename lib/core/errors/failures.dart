@@ -58,24 +58,17 @@ class AuthFailure extends Failure {
           code: 'invalid-email',
         );
       case 'user-disabled':
-        return const AuthFailure(
-          message: 'This account has been disabled.',
-          code: 'user-disabled',
-        );
       case 'user-not-found':
-        return const AuthFailure(
-          message: 'No account found with this email.',
-          code: 'user-not-found',
-        );
       case 'wrong-password':
+      case 'invalid-credential':
         return const AuthFailure(
-          message: 'Incorrect password. Please try again.',
-          code: 'wrong-password',
+          message: 'Incorrect email or password.',
+          code: 'invalid-credential',
         );
       case 'email-already-in-use':
         return const AuthFailure(
-          message: 'An account already exists with this email.',
-          code: 'email-already-in-use',
+          message: 'Unable to register the account.',
+          code: 'registration-failed',
         );
       case 'weak-password':
         return const AuthFailure(
@@ -92,13 +85,16 @@ class AuthFailure extends Failure {
           message: 'Too many attempts. Please try again later.',
           code: 'too-many-requests',
         );
-      case 'invalid-credential':
+      case 'invalid-recaptcha-token':
+      case 'missing-recaptcha-token':
+      case 'captcha-check-failed':
+      case 'recaptcha-not-enabled':
         return const AuthFailure(
-          message: 'Invalid credentials. Please check and try again.',
-          code: 'invalid-credential',
+          message: 'Could not verify this request. Please try again later.',
+          code: 'verification-failed',
         );
       default:
-        return AuthFailure(message: 'Authentication failed: $code', code: code);
+        return const AuthFailure();
     }
   }
 }

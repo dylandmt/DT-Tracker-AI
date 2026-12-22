@@ -5,3 +5,4 @@
 PRODUCT_BUNDLE_IDENTIFIER = com.dttrackerai.dtTrackerAi.staging
 APP_ENV = staging
 GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.725005413832-tqlqktrvnr7rq1pgeeeg5fcg5mvrq3i0
+OTHER_LDFLAGS = $(inherited) -ObjC

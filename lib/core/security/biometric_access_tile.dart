@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../utils/extensions.dart';
 import 'biometric_access.dart';
+import 'recent_auth.dart';
 
 class BiometricAccessTile extends StatefulWidget {
   const BiometricAccessTile({super.key, required this.access});
@@ -41,6 +42,13 @@ class _BiometricAccessTileState extends State<BiometricAccessTile>
 
   Future<void> _change(bool value) async {
     setState(() => _busy = true);
+    if (value &&
+        widget.access.login != null &&
+        !await ensureRecentAuth(context)) {
+      if (mounted) setState(() => _busy = false);
+      return;
+    }
+    if (!mounted) return;
     final ok = await widget.access.setEnabled(
       value,
       context.l10n.bioActivateReason,
@@ -68,22 +76,32 @@ class _BiometricAccessTileState extends State<BiometricAccessTile>
       listenable: widget.access,
       builder: (context, _) => Material(
         type: MaterialType.transparency,
-        child: SwitchListTile(
-          secondary: Icon(switch (_method) {
-            BiometricMethod.faceId ||
-            BiometricMethod.face => Icons.face_outlined,
-            _ => Icons.fingerprint,
-          }),
-          title: Text(title),
-          subtitle: Text(switch (_method) {
-            BiometricMethod.notEnrolled => l10n.bioEnrollFirst,
-            BiometricMethod.unavailable => l10n.bioUnavailable,
-            _ => l10n.bioSetup,
-          }),
-          value: widget.access.enabled,
-          onChanged: _busy || (unavailable && !widget.access.enabled)
-              ? null
-              : _change,
+        child: Column(
+          children: [
+            SwitchListTile(
+              secondary: Icon(switch (_method) {
+                BiometricMethod.faceId ||
+                BiometricMethod.face => Icons.face_outlined,
+                _ => Icons.fingerprint,
+              }),
+              title: Text(title),
+              subtitle: Text(switch (_method) {
+                BiometricMethod.notEnrolled => l10n.bioEnrollFirst,
+                BiometricMethod.unavailable => l10n.bioUnavailable,
+                _ => l10n.bioSetup,
+              }),
+              value: widget.access.enabled,
+              onChanged: _busy || (unavailable && !widget.access.enabled)
+                  ? null
+                  : _change,
+            ),
+            if (widget.access.enabled &&
+                widget.access.login?.registered == false)
+              TextButton(
+                onPressed: _busy || unavailable ? null : () => _change(true),
+                child: Text(l10n.bioRegisterLogin),
+              ),
+          ],
         ),
       ),
     );

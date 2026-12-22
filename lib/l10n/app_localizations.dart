@@ -125,8 +125,56 @@ abstract class AppLocalizations {
   /// No description provided for @bioSetup.
   ///
   /// In en, this message translates to:
-  /// **'After 15 minutes of inactivity, unlock DT Tracker with biometrics registered on this device. Anyone with biometrics registered here can access your account.'**
+  /// **'Use biometrics to sign in and unlock after 15 minutes of inactivity. Anyone with biometrics registered on this device can access your account.'**
   String get bioSetup;
+
+  /// No description provided for @bioRegisterLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish setting up biometric sign-in'**
+  String get bioRegisterLogin;
+
+  /// No description provided for @bioLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with biometrics'**
+  String get bioLogin;
+
+  /// No description provided for @bioLoginFaceId.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Face ID'**
+  String get bioLoginFaceId;
+
+  /// No description provided for @bioLoginTouchId.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Touch ID'**
+  String get bioLoginTouchId;
+
+  /// No description provided for @bioLoginFinger.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with fingerprint'**
+  String get bioLoginFinger;
+
+  /// No description provided for @bioLoginReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your identity to sign in to DT Tracker.'**
+  String get bioLoginReason;
+
+  /// No description provided for @bioLoginFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not sign in with biometrics. Try again or use email or Google.'**
+  String get bioLoginFailed;
+
+  /// No description provided for @bioLoginRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with email or Google and register biometrics again in Settings.'**
+  String get bioLoginRevoked;
 
   /// No description provided for @bioEnrollFirst.
   ///

@@ -12,6 +12,55 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'DT Tracker';
 
   @override
+  String get bioAccess => 'Biometric access';
+
+  @override
+  String get bioFace => 'Face recognition';
+
+  @override
+  String get bioFinger => 'Fingerprint';
+
+  @override
+  String get bioSetup =>
+      'After 15 minutes of inactivity, unlock DT Tracker with biometrics registered on this device. Anyone with biometrics registered here can access your account.';
+
+  @override
+  String get bioEnrollFirst =>
+      'Set up a fingerprint or face in your device settings to enable this option.';
+
+  @override
+  String get bioUnavailable => 'Biometrics are unavailable on this device.';
+
+  @override
+  String get bioActivateReason =>
+      'Verify your identity to enable biometric access to DT Tracker.';
+
+  @override
+  String get bioChangeFailed =>
+      'Could not change biometric access. Please try again.';
+
+  @override
+  String get bioWarning =>
+      'Your session will lock after 15 minutes of inactivity.';
+
+  @override
+  String get bioLocked => 'Session locked due to inactivity';
+
+  @override
+  String get bioUnlock => 'Unlock with biometrics';
+
+  @override
+  String get bioUnlockReason => 'Verify your identity to return to DT Tracker.';
+
+  @override
+  String get bioFailed =>
+      'Could not verify your identity. Try again or sign out to log in with your account.';
+
+  @override
+  String get bioOffline =>
+      'Could not verify your session. Check your connection and unlock again.';
+
+  @override
   String get all => 'All';
 
   @override

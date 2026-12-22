@@ -11,6 +11,8 @@ import '../../../../core/design/dt_components.dart';
 import '../../../../core/design/dt_design_tokens.dart';
 import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/onboarding/onboarding_controller.dart';
+import '../../../../core/security/biometric_access.dart';
+import '../../../../core/security/biometric_access_tile.dart';
 import '../../../../core/theme/theme_controller.dart';
 import '../../../../core/utils/extensions.dart';
 import '../../../../injection_container.dart';
@@ -104,6 +106,7 @@ class SettingsPage extends StatelessWidget {
                     subtitle: context.l10n.securityPinSettingsDescription,
                     onTap: () => context.push(RouteConstants.securityPin),
                   ),
+                  BiometricAccessTile(access: sl<BiometricAccess>()),
                   _SettingsOptionTile(
                     icon: Icons.admin_panel_settings_outlined,
                     title: context.l10n.setupPermissions,

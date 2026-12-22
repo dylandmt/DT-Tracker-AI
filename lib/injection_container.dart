@@ -21,6 +21,7 @@ import 'core/notifications/push_device_backend_datasource.dart';
 import 'core/permissions/permission_handler.dart';
 import 'core/permissions/permission_handler_impl.dart';
 import 'core/security/tracker_security_service.dart';
+import 'core/security/biometric_access.dart';
 import 'core/theme/theme_controller.dart';
 import 'core/utils/image_compressor.dart';
 import 'features/auth/data/datasources/auth_remote_data_source.dart';
@@ -131,6 +132,10 @@ Future<void> initializeDependencies() async {
   // SharedPreferences
   final sharedPreferences = await SharedPreferences.getInstance();
   sl.registerLazySingleton<SharedPreferences>(() => sharedPreferences);
+  sl.registerLazySingleton<BiometricAccess>(
+    () => BiometricAccess(sl(), sl(), sl()),
+    dispose: (access) => access.dispose(),
+  );
   sl.registerLazySingleton<LocaleController>(() => LocaleController(sl()));
   sl.registerLazySingleton<ThemeController>(() => ThemeController(sl()));
   sl.registerLazySingleton<OnboardingController>(

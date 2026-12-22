@@ -9,6 +9,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:dt_tracker_ai/core/localization/locale_controller.dart';
+import 'package:dt_tracker_ai/core/security/biometric_access.dart';
 import 'package:dt_tracker_ai/core/theme/app_theme.dart';
 import 'package:dt_tracker_ai/core/theme/theme_controller.dart';
 import 'package:dt_tracker_ai/features/auth/domain/entities/user.dart';
@@ -31,6 +32,8 @@ import 'package:dt_tracker_ai/injection_container.dart';
 import 'package:dt_tracker_ai/l10n/app_localizations.dart';
 
 class _AuthSource extends Mock implements AuthRemoteDataSource {}
+
+class _Biometrics extends Mock implements BiometricAccess {}
 
 class _ActiveUser extends Mock implements fb.User {}
 
@@ -107,6 +110,10 @@ void main() {
     final preferences = await SharedPreferences.getInstance();
     sl.registerSingleton<LocaleController>(LocaleController(preferences));
     sl.registerSingleton<ThemeController>(ThemeController(preferences));
+    final biometrics = _Biometrics();
+    when(() => biometrics.enabled).thenReturn(false);
+    when(biometrics.method).thenAnswer((_) async => BiometricMethod.faceId);
+    sl.registerSingleton<BiometricAccess>(biometrics);
 
     bloc = _TestAuthBloc(AuthState.initial());
   });
@@ -162,6 +169,17 @@ void main() {
   }
 
   Finder deleteAccountTile() => find.widgetWithText(ListTile, 'Delete account');
+
+  testWidgets('security settings offer optional Face ID', (tester) async {
+    final access = sl<BiometricAccess>();
+    when(() => access.setEnabled(true, any())).thenAnswer((_) async => true);
+    await pumpSettings(tester, AuthState.authenticated(user));
+    await tester.scrollUntilVisible(find.byType(SwitchListTile), 250);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Face ID'));
+    await tester.pump();
+    verify(() => access.setEnabled(true, any())).called(1);
+  });
 
   testWidgets('shows account deletion for an authenticated user', (
     tester,

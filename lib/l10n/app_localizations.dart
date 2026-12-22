@@ -104,6 +104,90 @@ abstract class AppLocalizations {
   /// **'DT Tracker'**
   String get appTitle;
 
+  /// No description provided for @bioAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Biometric access'**
+  String get bioAccess;
+
+  /// No description provided for @bioFace.
+  ///
+  /// In en, this message translates to:
+  /// **'Face recognition'**
+  String get bioFace;
+
+  /// No description provided for @bioFinger.
+  ///
+  /// In en, this message translates to:
+  /// **'Fingerprint'**
+  String get bioFinger;
+
+  /// No description provided for @bioSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'After 15 minutes of inactivity, unlock DT Tracker with biometrics registered on this device. Anyone with biometrics registered here can access your account.'**
+  String get bioSetup;
+
+  /// No description provided for @bioEnrollFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up a fingerprint or face in your device settings to enable this option.'**
+  String get bioEnrollFirst;
+
+  /// No description provided for @bioUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Biometrics are unavailable on this device.'**
+  String get bioUnavailable;
+
+  /// No description provided for @bioActivateReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your identity to enable biometric access to DT Tracker.'**
+  String get bioActivateReason;
+
+  /// No description provided for @bioChangeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not change biometric access. Please try again.'**
+  String get bioChangeFailed;
+
+  /// No description provided for @bioWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session will lock after 15 minutes of inactivity.'**
+  String get bioWarning;
+
+  /// No description provided for @bioLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Session locked due to inactivity'**
+  String get bioLocked;
+
+  /// No description provided for @bioUnlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock with biometrics'**
+  String get bioUnlock;
+
+  /// No description provided for @bioUnlockReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your identity to return to DT Tracker.'**
+  String get bioUnlockReason;
+
+  /// No description provided for @bioFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not verify your identity. Try again or sign out to log in with your account.'**
+  String get bioFailed;
+
+  /// No description provided for @bioOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not verify your session. Check your connection and unlock again.'**
+  String get bioOffline;
+
   /// No description provided for @all.
   ///
   /// In en, this message translates to:

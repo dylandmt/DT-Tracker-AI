@@ -12,6 +12,57 @@ class AppLocalizationsEs extends AppLocalizations {
   String get appTitle => 'DT Tracker';
 
   @override
+  String get bioAccess => 'Acceso biométrico';
+
+  @override
+  String get bioFace => 'Reconocimiento facial';
+
+  @override
+  String get bioFinger => 'Huella digital';
+
+  @override
+  String get bioSetup =>
+      'Tras 15 minutos sin actividad, desbloquea DT Tracker con la biometría registrada en este dispositivo. Cualquier persona con biometría registrada aquí podrá acceder.';
+
+  @override
+  String get bioEnrollFirst =>
+      'Configura tu huella o rostro en los ajustes del dispositivo para activar esta opción.';
+
+  @override
+  String get bioUnavailable =>
+      'La biometría no está disponible en este dispositivo.';
+
+  @override
+  String get bioActivateReason =>
+      'Confirma tu identidad para activar el acceso biométrico en DT Tracker.';
+
+  @override
+  String get bioChangeFailed =>
+      'No se pudo cambiar el acceso biométrico. Inténtalo de nuevo.';
+
+  @override
+  String get bioWarning =>
+      'La sesión se bloqueará tras 15 minutos de inactividad.';
+
+  @override
+  String get bioLocked => 'Sesión bloqueada por inactividad';
+
+  @override
+  String get bioUnlock => 'Desbloquear con biometría';
+
+  @override
+  String get bioUnlockReason =>
+      'Confirma tu identidad para volver a DT Tracker.';
+
+  @override
+  String get bioFailed =>
+      'No se pudo confirmar tu identidad. Inténtalo de nuevo o cierra sesión para ingresar con tu cuenta.';
+
+  @override
+  String get bioOffline =>
+      'No se pudo verificar la sesión. Revisa tu conexión y vuelve a desbloquear.';
+
+  @override
   String get all => 'Todos';
 
   @override

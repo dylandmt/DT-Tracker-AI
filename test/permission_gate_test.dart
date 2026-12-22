@@ -3,6 +3,7 @@ import 'package:dt_tracker_ai/core/notifications/notification_service.dart';
 import 'package:dt_tracker_ai/core/permissions/permission_handler.dart';
 import 'package:dt_tracker_ai/core/permissions/permission_status.dart';
 import 'package:dt_tracker_ai/core/security/tracker_security_service.dart';
+import 'package:dt_tracker_ai/core/security/biometric_access.dart';
 import 'package:dt_tracker_ai/features/setup/presentation/pages/setup_permissions_page.dart';
 import 'package:dt_tracker_ai/injection_container.dart';
 import 'package:dt_tracker_ai/l10n/app_localizations.dart';
@@ -18,6 +19,8 @@ class _Permissions extends Mock implements AppPermissionHandler {}
 
 class _Notifications extends Mock implements NotificationService {}
 
+class _Biometrics extends Mock implements BiometricAccess {}
+
 void main() {
   for (final location in [true, false]) {
     for (final alerts in [true, false]) {
@@ -26,6 +29,12 @@ void main() {
           'continue with location=$location, alerts=$alerts, PIN=$pin',
           (tester) async {
             final security = _Security();
+            final biometrics = _Biometrics();
+            when(() => biometrics.enabled).thenReturn(false);
+            when(
+              biometrics.method,
+            ).thenAnswer((_) async => BiometricMethod.fingerprint);
+            sl.registerSingleton<BiometricAccess>(biometrics);
             final permissions = _Permissions();
             final notifications = _Notifications();
             const channel = MethodChannel('flutter.baseflow.com/geolocator');
@@ -76,6 +85,9 @@ void main() {
             );
             await tester.pumpAndSettle();
             await tester.scrollUntilVisible(find.text('Continue'), 150);
+            await tester.pumpAndSettle();
+            expect(find.text('Fingerprint'), findsOneWidget);
+            verifyNever(() => biometrics.setEnabled(any(), any()));
             await tester.tap(find.text('Continue'));
             await tester.pumpAndSettle();
             expect(

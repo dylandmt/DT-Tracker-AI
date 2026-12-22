@@ -6,6 +6,8 @@ import '../../../../core/permissions/permission_handler.dart';
 import '../../../../core/permissions/permission_status.dart';
 import '../../../../core/notifications/notification_service.dart';
 import '../../../../core/security/tracker_security_service.dart';
+import '../../../../core/security/biometric_access.dart';
+import '../../../../core/security/biometric_access_tile.dart';
 import '../../../../core/utils/extensions.dart';
 import '../../../../injection_container.dart';
 
@@ -156,6 +158,8 @@ class _SetupPermissionsPageState extends State<SetupPermissionsPage>
             onRequest: () => _request(AppPermission.notification),
             onOpenSettings: () => _openSettings(AppPermission.notification),
           ),
+          const SizedBox(height: 8),
+          BiometricAccessTile(access: sl<BiometricAccess>()),
           const SizedBox(height: 24),
           FilledButton(
             onPressed: _continuing ? null : _continueSetup,

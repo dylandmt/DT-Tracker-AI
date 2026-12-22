@@ -5,10 +5,12 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config/environment/environment.dart';
+import '../../l10n/app_localizations.dart';
 import '../errors/exceptions.dart';
+import 'biometric_access.dart';
 import 'tracker_security_service.dart';
 
-enum SessionPhase { checking, active, warning, offline, expired }
+enum SessionPhase { checking, active, warning, locked, offline, expired }
 
 const idleLimit = Duration(minutes: 15);
 const sessionCheckInterval = Duration(minutes: 1);
@@ -40,6 +42,7 @@ class SessionGuard extends StatefulWidget {
     super.key,
     this.clock,
     required this.auth,
+    required this.biometrics,
     required this.security,
     required this.prefs,
     required this.onSignOut,
@@ -47,6 +50,7 @@ class SessionGuard extends StatefulWidget {
   });
   final int Function()? clock;
   final FirebaseAuth auth;
+  final BiometricAccess biometrics;
   final TrackerSecurityService security;
   final SharedPreferences prefs;
   final VoidCallback onSignOut;
@@ -64,6 +68,9 @@ class _SessionGuardState extends State<SessionGuard>
   int _last = 0, _verified = 0, _generation = 0;
   bool _pending = false, _ending = false;
   bool _visible = true;
+  bool _unlocking = false;
+  bool _awaitingResume = false;
+  String? _unlockError;
   SessionPhase _phase = SessionPhase.checking;
   int get _now => widget.clock?.call() ?? DateTime.now().millisecondsSinceEpoch;
 
@@ -93,6 +100,9 @@ class _SessionGuardState extends State<SessionGuard>
     _generation++;
     _pending = false;
     _ending = false;
+    _unlocking = false;
+    _awaitingResume = false;
+    _unlockError = null;
     _verified = 0;
     if (user == null) {
       if (previous != null) {
@@ -122,8 +132,16 @@ class _SessionGuardState extends State<SessionGuard>
   }
 
   bool _checkIdle() {
-    final state = idlePhase(_last, _now);
+    if (_phase == SessionPhase.locked) return false;
+    final now = _now;
+    final state = idlePhase(_last, now);
     if (state == SessionPhase.expired) {
+      if (_last > 0 && now >= _last && widget.biometrics.enabled) {
+        _generation++;
+        _pending = false;
+        _show(SessionPhase.locked);
+        return false;
+      }
       unawaited(_exit());
       return false;
     }
@@ -131,6 +149,61 @@ class _SessionGuardState extends State<SessionGuard>
       _show(state);
     }
     return true;
+  }
+
+  Future<void> _unlock(AppLocalizations strings) async {
+    if (_unlocking || !_visible || _ending || _phase != SessionPhase.locked) {
+      return;
+    }
+    final generation = _generation;
+    setState(() {
+      _unlocking = true;
+      _unlockError = null;
+    });
+    final verified = await widget.biometrics.unlock(strings.bioUnlockReason);
+    if (!mounted || generation != _generation) return;
+    if (!verified) {
+      setState(() {
+        _unlocking = false;
+        _unlockError = strings.bioFailed;
+      });
+      return;
+    }
+    // Face ID may finish while iOS is still returning from its system prompt.
+    if (!_visible) {
+      _awaitingResume = true;
+      return;
+    }
+    await _finishUnlock(strings);
+  }
+
+  Future<void> _finishUnlock(AppLocalizations strings) async {
+    _awaitingResume = false;
+    final generation = _generation;
+    try {
+      await widget.security.checkSession().timeout(const Duration(seconds: 15));
+      if (!mounted || generation != _generation || !_visible) return;
+      final user = widget.auth.currentUser;
+      if (user == null ||
+          user.uid != _uid ||
+          user.tenantId != EnvironmentConfig.firebaseAuthTenantId ||
+          !widget.biometrics.enabled) {
+        return;
+      }
+      _verified = _now;
+      _recordActivity(user, _verified);
+    } catch (error) {
+      if (!mounted || generation != _generation) return;
+      if (invalidSession(error)) {
+        await _exit();
+      } else {
+        _unlockError = strings.bioOffline;
+      }
+    } finally {
+      if (mounted && generation == _generation) {
+        setState(() => _unlocking = false);
+      }
+    }
   }
 
   Future<void> _exit() async {
@@ -196,6 +269,10 @@ class _SessionGuardState extends State<SessionGuard>
     if (user == null || user.uid != _uid) return;
     final now = _now;
     if (!resume && now - _last < 1000) return;
+    _recordActivity(user, now);
+  }
+
+  void _recordActivity(User user, int now) {
     _last = now;
     final login = user.metadata.lastSignInTime?.millisecondsSinceEpoch ?? 0;
     unawaited(
@@ -208,6 +285,20 @@ class _SessionGuardState extends State<SessionGuard>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _visible = state == AppLifecycleState.resumed;
     if (_uid == null || _ending) return;
+    if (_phase == SessionPhase.locked) {
+      // A native biometric prompt can cause inactive/resumed. Going into the
+      // background, however, invalidates both the prompt and server response.
+      if (state == AppLifecycleState.paused ||
+          state == AppLifecycleState.hidden ||
+          state == AppLifecycleState.detached) {
+        _generation++;
+        _awaitingResume = false;
+        setState(() => _unlocking = false);
+      } else if (_visible && _awaitingResume) {
+        unawaited(_finishUnlock(AppLocalizations.of(context)!));
+      }
+      return;
+    }
     // Drop responses from a previous foreground interval, including on quick switches.
     _generation++;
     _pending = false;
@@ -227,6 +318,7 @@ class _SessionGuardState extends State<SessionGuard>
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context)!;
     final en = Localizations.localeOf(context).languageCode != 'es';
     final blocked = _phase != SessionPhase.active;
     return Stack(
@@ -252,48 +344,73 @@ class _SessionGuardState extends State<SessionGuard>
                     ? const CircularProgressIndicator()
                     : Padding(
                         padding: const EdgeInsets.all(24),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.lock_clock_outlined, size: 40),
-                            const SizedBox(height: 16),
-                            Semantics(
-                              liveRegion: true,
-                              child: Text(
-                                switch (_phase) {
-                                  SessionPhase.warning =>
-                                    en
-                                        ? 'After 15 minutes of inactivity you will be signed out.'
-                                        : 'Tu sesión se cerrará tras 15 minutos de inactividad.',
-                                  SessionPhase.offline =>
-                                    en
-                                        ? 'Unable to verify your session.'
-                                        : 'No pudimos verificar tu sesión.',
-                                  _ =>
-                                    en ? 'Session expired' : 'Sesión vencida',
-                                },
-                                textAlign: TextAlign.center,
-                                style: Theme.of(context).textTheme.titleMedium,
-                              ),
-                            ),
-                            const SizedBox(height: 20),
-                            if (_phase == SessionPhase.warning)
-                              FilledButton(
-                                onPressed: () => _touch(resume: true),
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.lock_clock_outlined, size: 40),
+                              const SizedBox(height: 16),
+                              Semantics(
+                                liveRegion: true,
                                 child: Text(
-                                  en ? 'Stay signed in' : 'Continuar sesión',
+                                  switch (_phase) {
+                                    SessionPhase.warning =>
+                                      widget.biometrics.enabled
+                                          ? strings.bioWarning
+                                          : en
+                                          ? 'After 15 minutes of inactivity you will be signed out.'
+                                          : 'Tu sesión se cerrará tras 15 minutos de inactividad.',
+                                    SessionPhase.locked => strings.bioLocked,
+                                    SessionPhase.offline =>
+                                      en
+                                          ? 'Unable to verify your session.'
+                                          : 'No pudimos verificar tu sesión.',
+                                    _ =>
+                                      en ? 'Session expired' : 'Sesión vencida',
+                                  },
+                                  textAlign: TextAlign.center,
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.titleMedium,
                                 ),
                               ),
-                            if (_phase == SessionPhase.offline)
-                              FilledButton(
-                                onPressed: _validate,
-                                child: Text(en ? 'Retry' : 'Reintentar'),
+                              const SizedBox(height: 20),
+                              if (_phase == SessionPhase.locked) ...[
+                                if (_unlockError != null)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 16),
+                                    child: Text(
+                                      _unlockError!,
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
+                                if (_unlocking)
+                                  const CircularProgressIndicator()
+                                else
+                                  FilledButton.icon(
+                                    icon: const Icon(Icons.lock_open_outlined),
+                                    onPressed: () => _unlock(strings),
+                                    label: Text(strings.bioUnlock),
+                                  ),
+                              ],
+                              if (_phase == SessionPhase.warning)
+                                FilledButton(
+                                  onPressed: () => _touch(resume: true),
+                                  child: Text(
+                                    en ? 'Stay signed in' : 'Continuar sesión',
+                                  ),
+                                ),
+                              if (_phase == SessionPhase.offline)
+                                FilledButton(
+                                  onPressed: _validate,
+                                  child: Text(en ? 'Retry' : 'Reintentar'),
+                                ),
+                              TextButton(
+                                onPressed: _exit,
+                                child: Text(en ? 'Sign out' : 'Cerrar sesión'),
                               ),
-                            TextButton(
-                              onPressed: _exit,
-                              child: Text(en ? 'Sign out' : 'Cerrar sesión'),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
               ),

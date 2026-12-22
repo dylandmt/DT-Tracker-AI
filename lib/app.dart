@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'core/security/session_guard.dart';
+import 'core/security/biometric_access.dart';
 import 'core/security/tracker_security_service.dart';
 import 'dart:async';
 
@@ -79,6 +80,7 @@ class _DTTrackerAppState extends State<DTTrackerApp> {
         builder: (context, child) {
           return EnvironmentBanner(
             child: SessionGuard(
+              biometrics: sl<BiometricAccess>(),
               auth: sl<FirebaseAuth>(),
               security: sl<TrackerSecurityService>(),
               prefs: sl<SharedPreferences>(),

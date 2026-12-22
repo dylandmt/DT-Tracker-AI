@@ -10,7 +10,7 @@ import '../../../../core/design/dt_components.dart';
 import '../../../../core/design/dt_design_tokens.dart';
 import '../../../../config/environment/environment.dart';
 import '../../../../core/security/tracker_security_dialogs.dart';
-import '../../../../core/utils/image_cache.dart';
+import '../../../../core/photos/vehicle_photo_cache.dart';
 import '../../../../core/utils/extensions.dart';
 import '../../../../core/utils/vehicle_color_localization.dart';
 import '../../../../injection_container.dart';
@@ -294,7 +294,7 @@ class _VehicleDetailPageState extends State<VehicleDetailPage> {
   }
 
   Future<void> _refreshVehicle(List<String> imageUrls) async {
-    await refreshCachedImages(imageUrls);
+    sl<VehiclePhotoCache>().invalidate(imageUrls);
     if (mounted) {
       context.read<VehicleFormBloc>().add(
         LoadVehicleForEdit(vehicleId: widget.vehicleId),

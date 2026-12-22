@@ -6,7 +6,8 @@ import '../../../../core/constants/route_constants.dart';
 import '../../../../core/design/dt_components.dart';
 import '../../../../core/design/dt_design_tokens.dart';
 import '../../../../core/utils/extensions.dart';
-import '../../../../core/utils/image_cache.dart';
+import '../../../../core/photos/vehicle_photo_cache.dart';
+import '../../../../injection_container.dart';
 import '../../domain/entities/vehicle.dart';
 import '../bloc/vehicles_bloc.dart';
 import '../widgets/delete_vehicle_dialog.dart';
@@ -60,6 +61,7 @@ class _VehiclesPageState extends State<VehiclesPage> {
           return RefreshIndicator(
             onRefresh: () => _refresh(state),
             child: ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(
                 DTSpacing.md,
                 DTSpacing.sm,
@@ -70,7 +72,7 @@ class _VehiclesPageState extends State<VehiclesPage> {
               separatorBuilder: (_, index) =>
                   SizedBox(height: index == 0 ? DTSpacing.md : DTSpacing.xs),
               itemBuilder: (context, index) {
-                if (index == 0) return _header(context, state.vehicles.length);
+                if (index == 0) return _header(context, state);
                 final vehicle = vehicles[index - 1];
                 return VehicleCard(
                   vehicle: vehicle,
@@ -90,7 +92,7 @@ class _VehiclesPageState extends State<VehiclesPage> {
     ),
   );
 
-  Widget _header(BuildContext context, int vehicleCount) => Column(
+  Widget _header(BuildContext context, VehiclesState state) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Row(
@@ -119,8 +121,7 @@ class _VehiclesPageState extends State<VehiclesPage> {
             icon: const Icon(Icons.refresh, size: 18),
             tooltip: context.l10n.refresh,
             size: 44,
-            onPressed: () =>
-                context.read<VehiclesBloc>().add(const RefreshVehicles()),
+            onPressed: () => _refresh(state),
           ),
         ],
       ),
@@ -141,7 +142,7 @@ class _VehiclesPageState extends State<VehiclesPage> {
       ),
       const SizedBox(height: DTSpacing.sm),
       Text(
-        '$vehicleCount ${context.l10n.vehicles}',
+        '${state.vehicles.length} ${context.l10n.vehicles}',
         style: Theme.of(context).textTheme.labelMedium,
       ),
     ],
@@ -156,7 +157,7 @@ class _VehiclesPageState extends State<VehiclesPage> {
   }
 
   Future<void> _refresh(VehiclesState state) async {
-    await refreshCachedImages(
+    sl<VehiclePhotoCache>().invalidate(
       state.vehicles.expand((vehicle) => vehicle.imageUrls),
     );
     if (!mounted) return;

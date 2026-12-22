@@ -3,6 +3,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'core/photos/photo_api.dart';
+import 'core/photos/vehicle_photo_cache.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get_it/get_it.dart';
@@ -113,6 +114,10 @@ Future<void> initializeDependencies() async {
     () => FirebaseConfig.getRealtimeDatabase(),
   );
   sl.registerLazySingleton<PhotoApi>(() => PhotoApi(sl()));
+  sl.registerLazySingleton<VehiclePhotoCache>(
+    () => VehiclePhotoCache(sl()),
+    dispose: (cache) => cache.dispose(),
+  );
   sl.registerLazySingleton<FirebaseMessaging>(() => FirebaseMessaging.instance);
   sl.registerLazySingleton<FlutterLocalNotificationsPlugin>(
     FlutterLocalNotificationsPlugin.new,
@@ -292,7 +297,11 @@ Future<void> initializeDependencies() async {
   );
 
   sl.registerLazySingleton<VehicleImageDataSource>(
-    () => VehicleImageDataSourceImpl(api: sl(), imageCompressor: sl()),
+    () => VehicleImageDataSourceImpl(
+      api: sl(),
+      imageCompressor: sl(),
+      cache: sl(),
+    ),
   );
 
   // Repositories

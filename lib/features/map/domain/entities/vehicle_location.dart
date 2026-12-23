@@ -1,6 +1,16 @@
 import 'package:equatable/equatable.dart';
 
-/// Represents a vehicle's location on the map with combined vehicle and tracker data
+/// Optional values from a single JT808 location report.
+typedef TrackerReadings = ({
+  double? externalVolts,
+  double? satellites,
+  double? gsm,
+  double? mileageKm,
+  double? altitudeMeters,
+  double? headingDegrees,
+});
+
+/// Represents a vehicle's location on the map with combined vehicle and tracker data.
 class VehicleLocationEntity extends Equatable {
   /// Vehicle ID from Firestore
   final String vehicleId;
@@ -31,6 +41,8 @@ class VehicleLocationEntity extends Equatable {
 
   /// Battery level (0-100)
   final int battery;
+  final bool hasBattery;
+  final TrackerReadings? readings;
 
   /// Whether the tracker is online
   final bool isOnline;
@@ -49,6 +61,8 @@ class VehicleLocationEntity extends Equatable {
     required this.longitude,
     required this.speed,
     required this.battery,
+    this.hasBattery = true,
+    this.readings,
     required this.isOnline,
     required this.lastUpdate,
   });
@@ -74,7 +88,7 @@ class VehicleLocationEntity extends Equatable {
       '${latitude.toStringAsFixed(6)}, ${longitude.toStringAsFixed(6)}';
 
   /// Check if battery is low (below 20%)
-  bool get isBatteryLow => battery < 20;
+  bool get isBatteryLow => hasBattery && battery < 20;
 
   /// Create a copy with updated location data
   VehicleLocationEntity copyWithLocation({
@@ -96,6 +110,8 @@ class VehicleLocationEntity extends Equatable {
       longitude: longitude ?? this.longitude,
       speed: speed ?? this.speed,
       battery: battery ?? this.battery,
+      hasBattery: battery != null || hasBattery,
+      readings: readings,
       isOnline: isOnline ?? this.isOnline,
       lastUpdate: lastUpdate ?? this.lastUpdate,
     );
@@ -113,6 +129,8 @@ class VehicleLocationEntity extends Equatable {
     longitude,
     speed,
     battery,
+    hasBattery,
+    readings,
     isOnline,
     lastUpdate,
   ];

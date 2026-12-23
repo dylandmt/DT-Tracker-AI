@@ -115,6 +115,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('History'), findsOneWidget);
       expect(find.text('Share location'), findsOneWidget);
+      expect(find.text('12.92 V'), findsOneWidget);
+      expect(find.text('0°'), findsOneWidget);
+      expect(find.text('271.6 km'), findsOneWidget);
       expect(stages, contains(VehicleSheetStage.expanded));
       await tester.tap(find.text('History'));
       expect(historyRequests, 1);
@@ -182,6 +185,14 @@ VehicleLocationEntity _vehicle({
   longitude: -99.1,
   speed: speed,
   battery: 82,
+  readings: (
+    externalVolts: 12.92,
+    satellites: 0,
+    gsm: 20,
+    mileageKm: 271.6,
+    altitudeMeters: 6,
+    headingDegrees: 0,
+  ),
   isOnline: online,
   lastUpdate: DateTime.utc(2026, 10, 12, 12),
 );

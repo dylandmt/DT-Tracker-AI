@@ -998,6 +998,42 @@ abstract class AppLocalizations {
   /// **'Speed'**
   String get speed;
 
+  /// No description provided for @trackerExternalVolts.
+  ///
+  /// In en, this message translates to:
+  /// **'External power'**
+  String get trackerExternalVolts;
+
+  /// No description provided for @trackerSatellites.
+  ///
+  /// In en, this message translates to:
+  /// **'Satellites'**
+  String get trackerSatellites;
+
+  /// No description provided for @trackerGsm.
+  ///
+  /// In en, this message translates to:
+  /// **'Cellular signal'**
+  String get trackerGsm;
+
+  /// No description provided for @trackerMileageKm.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracker distance'**
+  String get trackerMileageKm;
+
+  /// No description provided for @trackerAltitudeMeters.
+  ///
+  /// In en, this message translates to:
+  /// **'Altitude'**
+  String get trackerAltitudeMeters;
+
+  /// No description provided for @trackerHeadingDegrees.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading'**
+  String get trackerHeadingDegrees;
+
   /// No description provided for @battery.
   ///
   /// In en, this message translates to:

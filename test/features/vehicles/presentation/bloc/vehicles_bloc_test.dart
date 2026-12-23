@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:dt_tracker_ai/core/errors/failures.dart';
+import 'package:dt_tracker_ai/features/vehicles/domain/entities/deletion_intent.dart';
 import 'package:dt_tracker_ai/features/vehicles/domain/usecases/delete_vehicle.dart';
 import 'package:dt_tracker_ai/features/vehicles/domain/usecases/get_vehicles.dart';
 import 'package:dt_tracker_ai/features/vehicles/domain/usecases/watch_vehicles.dart';
@@ -15,6 +16,9 @@ class MockGetVehicles extends Mock implements GetVehicles {}
 
 class MockWatchVehicles extends Mock implements WatchVehicles {}
 
+const operation =
+    'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+const intent = DeletionIntent(owner: 'owner', operationId: operation);
 void main() {
   late MockDeleteVehicle deleteVehicle;
   late VehiclesBloc buildBloc;
@@ -34,19 +38,24 @@ void main() {
     'emits deleting then deleted when vehicle deletion succeeds',
     setUp: () {
       when(
-        () => deleteVehicle(const DeleteVehicleParams(id: 'vehicle-1')),
+        () => deleteVehicle(
+          const DeleteVehicleParams(id: 'vehicle-1', intent: intent),
+        ),
       ).thenAnswer((_) async => const Right<Failure, void>(null));
     },
     build: () => buildBloc,
-    act: (bloc) =>
-        bloc.add(const DeleteVehicleRequested(vehicleId: 'vehicle-1')),
+    act: (bloc) => bloc.add(
+      const DeleteVehicleRequested(vehicleId: 'vehicle-1', intent: intent),
+    ),
     expect: () => const [
       VehiclesState(status: VehiclesStatus.deleting, vehicles: []),
       VehiclesState(status: VehiclesStatus.deleted, vehicles: []),
     ],
     verify: (_) {
       verify(
-        () => deleteVehicle(const DeleteVehicleParams(id: 'vehicle-1')),
+        () => deleteVehicle(
+          const DeleteVehicleParams(id: 'vehicle-1', intent: intent),
+        ),
       ).called(1);
     },
   );
@@ -55,7 +64,9 @@ void main() {
     'emits an error and keeps the detail page open when deletion fails',
     setUp: () {
       when(
-        () => deleteVehicle(const DeleteVehicleParams(id: 'vehicle-1')),
+        () => deleteVehicle(
+          const DeleteVehicleParams(id: 'vehicle-1', intent: intent),
+        ),
       ).thenAnswer(
         (_) async => const Left<Failure, void>(
           ServerFailure(message: 'Unable to unlink tracker'),
@@ -63,8 +74,9 @@ void main() {
       );
     },
     build: () => buildBloc,
-    act: (bloc) =>
-        bloc.add(const DeleteVehicleRequested(vehicleId: 'vehicle-1')),
+    act: (bloc) => bloc.add(
+      const DeleteVehicleRequested(vehicleId: 'vehicle-1', intent: intent),
+    ),
     expect: () => const [
       VehiclesState(status: VehiclesStatus.deleting, vehicles: []),
       VehiclesState(

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../domain/entities/deletion_intent.dart';
 import '../../../../core/usecases/usecase.dart';
 import '../../domain/entities/vehicle.dart';
 import '../../domain/usecases/delete_vehicle.dart';
@@ -105,7 +106,11 @@ class VehiclesBloc extends Bloc<VehiclesEvent, VehiclesState> {
     emit(state.copyWith(status: VehiclesStatus.deleting));
 
     final result = await deleteVehicle(
-      DeleteVehicleParams(id: event.vehicleId, pin: event.pin),
+      DeleteVehicleParams(
+        id: event.vehicleId,
+        intent: event.intent,
+        pin: event.pin,
+      ),
     );
 
     result.fold(

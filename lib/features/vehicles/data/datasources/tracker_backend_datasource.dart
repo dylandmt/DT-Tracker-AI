@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../../domain/entities/deletion_intent.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../config/environment/environment.dart';
 import '../models/tracker_info_model.dart';
@@ -22,10 +23,11 @@ class TrackerBackendDataSource {
   Future<Map<String, dynamic>> _send(
     String path, {
     String method = 'POST',
+    String? expectedOwner,
     Map<String, dynamic>? body,
   }) async {
     final user = _auth.currentUser;
-    if (user == null) {
+    if (user == null || (expectedOwner != null && expectedOwner != user.uid)) {
       throw const AuthException(message: 'User not authenticated');
     }
 
@@ -161,14 +163,47 @@ class TrackerBackendDataSource {
     }
   }
 
-  Future<void> deleteVehicle({required String vehicleId, String? pin}) async {
+  Future<DeletionIntent> prepareDeletion({
+    required String vehicleId,
+    required String name,
+    required String plateNumber,
+  }) async {
+    final owner = _auth.currentUser?.uid;
+    if (owner == null || !RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(vehicleId)) {
+      throw const AuthException(message: 'invalid_deletion_context');
+    }
+    final preview = await _send(
+      '/vehicles/$vehicleId/deletion-preview',
+      method: 'GET',
+      expectedOwner: owner,
+    );
+    final id = preview['operationId'];
+    if (_auth.currentUser?.uid != owner ||
+        id is! String ||
+        !RegExp(r'^[a-f0-9]{64}$').hasMatch(id) ||
+        preview['name'] != name ||
+        preview['plateNumber'] != plateNumber) {
+      throw const ServerException(
+        message: 'STATE_CONFLICT',
+        errorCode: 'STATE_CONFLICT',
+      );
+    }
+    return DeletionIntent(owner: owner, operationId: id);
+  }
+
+  Future<void> deleteVehicle({
+    required String vehicleId,
+    required DeletionIntent intent,
+    String? pin,
+  }) async {
     if (!RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(vehicleId)) {
       throw const ServerException(message: 'invalid_vehicle_id');
     }
     await _send(
       '/vehicles/$vehicleId',
       method: 'DELETE',
-      body: pin == null ? null : {'pin': pin},
+      expectedOwner: intent.owner,
+      body: {'operationId': intent.operationId, if (pin != null) 'pin': pin},
     );
   }
 

@@ -64,6 +64,25 @@ void main() {
   });
 
   testWidgets(
+    'confirmed deletion evicts only the current owner and exact vehicle',
+    (tester) async {
+      const neighbor = 'users/a/vehicles/v2/private-images/photo.jpg';
+      final before = cache.providerFor(path);
+      final retained = cache.providerFor(neighbor);
+      expect(before, isNotNull);
+      expect(cache.providerFor(other), isNotNull);
+      cache.evictVehicle('other', 'v');
+      expect(cache.providerFor(path), same(before));
+      cache.evictVehicle('a', 'v');
+      expect(cache.providerFor(path), isNull);
+      expect(cache.providerFor(other), isNull);
+      expect(cache.providerFor(neighbor), same(retained));
+      cache.evictVehicle('a', 'v');
+      expect(cache.providerFor(neighbor), same(retained));
+    },
+  );
+
+  testWidgets(
     'map snaps, closing and revisiting Vehicles reuse one read until swipe',
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(400, 800));

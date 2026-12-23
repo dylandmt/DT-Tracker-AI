@@ -1,4 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/security/tracker_security_dialogs.dart';
+import '../../../../injection_container.dart';
+import '../../data/datasources/tracker_backend_datasource.dart';
+import '../../domain/entities/deletion_intent.dart';
+import '../bloc/vehicles_bloc.dart';
 
 import '../../domain/entities/vehicle.dart';
 import '../../../../core/utils/extensions.dart';
@@ -98,5 +104,45 @@ Future<bool?> showDeleteVehicleDialog(
   return showDialog<bool>(
     context: context,
     builder: (context) => DeleteVehicleDialog(vehicle: vehicle),
+  );
+}
+
+Future<void> confirmVehicleDeletion(
+  BuildContext context,
+  VehicleEntity vehicle,
+) async {
+  if (vehicle.hasTracker) {
+    await showDeleteVehicleDialog(context, vehicle);
+    return;
+  }
+  final DeletionIntent intent;
+  try {
+    intent = await sl<TrackerBackendDataSource>().prepareDeletion(
+      vehicleId: vehicle.id,
+      name: vehicle.name,
+      plateNumber: vehicle.plateNumber,
+    );
+  } catch (_) {
+    if (context.mounted) {
+      context.showErrorSnackBar(
+        'No se pudo verificar el vehículo. Actualiza la lista antes de eliminarlo.',
+      );
+    }
+    return;
+  }
+  if (!context.mounted) return;
+  final confirmed = await showDeleteVehicleDialog(context, vehicle);
+  if (confirmed != true || !context.mounted) return;
+  final authorization = await authorizeTrackerUnlink(
+    context,
+    instructions: context.l10n.deleteVehicle,
+  );
+  if (authorization == null || !context.mounted) return;
+  context.read<VehiclesBloc>().add(
+    DeleteVehicleRequested(
+      vehicleId: vehicle.id,
+      intent: intent,
+      pin: authorization.pin,
+    ),
   );
 }

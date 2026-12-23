@@ -1,5 +1,6 @@
 import 'package:dartz/dartz.dart';
 
+import '../entities/deletion_intent.dart';
 import '../../../../core/errors/failures.dart';
 import '../entities/vehicle.dart';
 
@@ -49,7 +50,11 @@ abstract class VehicleRepository {
   ///
   /// Only unlinked vehicles can be deleted.
   /// Returns void on success or [Failure] on error
-  Future<Either<Failure, void>> deleteVehicle(String id, {String? pin});
+  Future<Either<Failure, void>> deleteVehicle(
+    String id, {
+    required DeletionIntent intent,
+    String? pin,
+  });
 
   /// Upload an image for a vehicle
   ///

@@ -39,7 +39,12 @@ class DeleteVehicleRequested extends VehiclesEvent {
   final String vehicleId;
 
   final String? pin;
-  const DeleteVehicleRequested({required this.vehicleId, this.pin});
+  final DeletionIntent intent;
+  const DeleteVehicleRequested({
+    required this.vehicleId,
+    required this.intent,
+    this.pin,
+  });
 
   @override
   List<Object?> get props => [vehicleId];

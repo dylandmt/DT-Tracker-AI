@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../domain/entities/deletion_intent.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/network/network_info.dart';
@@ -179,10 +180,19 @@ class VehicleRepositoryImpl implements VehicleRepository {
   }
 
   @override
-  Future<Either<Failure, void>> deleteVehicle(String id, {String? pin}) async {
+  Future<Either<Failure, void>> deleteVehicle(
+    String id, {
+    required DeletionIntent intent,
+    String? pin,
+  }) async {
     if (!await networkInfo.isConnected) return const Left(NetworkFailure());
     try {
-      await backendDataSource.deleteVehicle(vehicleId: id, pin: pin);
+      await backendDataSource.deleteVehicle(
+        vehicleId: id,
+        intent: intent,
+        pin: pin,
+      );
+      imageDataSource.evictVehicle(intent.owner, id);
       return const Right(null);
     } on AuthException {
       return const Left(AuthFailure(message: 'Vuelve a iniciar sesión.'));

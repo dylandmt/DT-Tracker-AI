@@ -14,6 +14,8 @@ class VehicleLocationModel extends VehicleLocationEntity {
     required super.speed,
     required super.battery,
     super.hasBattery,
+    super.hasSpeed,
+    super.hasFixTime,
     super.readings,
     super.lastCommunicationAt,
     super.positionReceivedAt,
@@ -21,22 +23,28 @@ class VehicleLocationModel extends VehicleLocationEntity {
     required super.lastUpdate,
   });
 
-  static DateTime? _received(Map<dynamic, dynamic> data) {
-    final value = data['receivedAt'];
-    return data['source'] == 'jt808' && value is String
-        ? DateTime.tryParse(value)
-        : null;
+  static final _wireTime = RegExp(
+    r'^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,6})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$',
+  );
+
+  static DateTime? _time(Object? value) {
+    if (value is! String || !_wireTime.hasMatch(value)) return null;
+    // DateTime.tryParse normalizes calendar overflow such as February 30.
+    final date = value.substring(0, 10);
+    final day = DateTime.tryParse(date);
+    if (day == null || !day.toIso8601String().startsWith(date)) return null;
+    return DateTime.tryParse(value);
   }
+
+  static DateTime? _received(Map<dynamic, dynamic> data) =>
+      data['source'] == 'jt808' ? _time(data['receivedAt']) : null;
 
   static DateTime? _contact(Map<dynamic, dynamic> data) {
     if (data['source'] != 'jt808') return null;
-    DateTime? parse(Object? value) =>
-        value is String ? DateTime.tryParse(value) : null;
     final received = _received(data);
-    final heartbeat = parse(data['lastHeartbeatAt']);
-    if (received == null ||
-        heartbeat == null ||
-        !heartbeat.isAfter(received) ||
+    final heartbeat = _time(data['lastHeartbeatAt']);
+    if (heartbeat == null ||
+        (received != null && !heartbeat.isAfter(received)) ||
         heartbeat.isAfter(DateTime.now().add(const Duration(seconds: 5)))) {
       return received;
     }
@@ -76,7 +84,12 @@ class VehicleLocationModel extends VehicleLocationEntity {
     required String trackerId,
     required Map<dynamic, dynamic> trackerLiveData,
   }) {
+    final jt = trackerLiveData['source'] == 'jt808';
+    final fix = _time(trackerLiveData['datetime']);
+    final measured = _number(trackerLiveData['speed'], 6553.5);
     return VehicleLocationModel(
+      hasSpeed: !jt || measured != null,
+      hasFixTime: !jt || fix != null,
       vehicleId: vehicleId,
       vehicleName: vehicleName,
       plateNumber: plateNumber,
@@ -85,7 +98,9 @@ class VehicleLocationModel extends VehicleLocationEntity {
       trackerId: trackerId,
       latitude: (trackerLiveData['lat'] as num?)?.toDouble() ?? 0.0,
       longitude: (trackerLiveData['lng'] as num?)?.toDouble() ?? 0.0,
-      speed: (trackerLiveData['speed'] as num?)?.toDouble() ?? 0.0,
+      speed: jt
+          ? measured ?? 0
+          : (trackerLiveData['speed'] as num?)?.toDouble() ?? 0.0,
       battery:
           _number(trackerLiveData['battery'], 100, integral: true)?.toInt() ??
           0,
@@ -94,8 +109,10 @@ class VehicleLocationModel extends VehicleLocationEntity {
       readings: _readings(trackerLiveData),
       lastCommunicationAt: _contact(trackerLiveData),
       positionReceivedAt: _received(trackerLiveData),
-      isOnline: trackerLiveData['online'] as bool? ?? false,
-      lastUpdate: trackerLiveData['datetime'] != null
+      isOnline: jt ? false : trackerLiveData['online'] as bool? ?? false,
+      lastUpdate: jt
+          ? fix ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true)
+          : trackerLiveData['datetime'] != null
           ? DateTime.parse(trackerLiveData['datetime'] as String)
           : DateTime.now(),
     );
@@ -105,7 +122,12 @@ class VehicleLocationModel extends VehicleLocationEntity {
   VehicleLocationModel updateWithTrackerData(
     Map<dynamic, dynamic> trackerLiveData,
   ) {
+    final jt = trackerLiveData['source'] == 'jt808';
+    final fix = _time(trackerLiveData['datetime']);
+    final measured = _number(trackerLiveData['speed'], 6553.5);
     return VehicleLocationModel(
+      hasSpeed: !jt || measured != null,
+      hasFixTime: !jt || fix != null,
       vehicleId: vehicleId,
       vehicleName: vehicleName,
       plateNumber: plateNumber,
@@ -114,7 +136,9 @@ class VehicleLocationModel extends VehicleLocationEntity {
       trackerId: trackerId,
       latitude: (trackerLiveData['lat'] as num?)?.toDouble() ?? latitude,
       longitude: (trackerLiveData['lng'] as num?)?.toDouble() ?? longitude,
-      speed: (trackerLiveData['speed'] as num?)?.toDouble() ?? speed,
+      speed: jt
+          ? measured ?? 0
+          : (trackerLiveData['speed'] as num?)?.toDouble() ?? speed,
       battery:
           _number(trackerLiveData['battery'], 100, integral: true)?.toInt() ??
           0,
@@ -123,8 +147,10 @@ class VehicleLocationModel extends VehicleLocationEntity {
       readings: _readings(trackerLiveData),
       lastCommunicationAt: _contact(trackerLiveData),
       positionReceivedAt: _received(trackerLiveData),
-      isOnline: trackerLiveData['online'] as bool? ?? isOnline,
-      lastUpdate: trackerLiveData['datetime'] != null
+      isOnline: jt ? false : trackerLiveData['online'] as bool? ?? isOnline,
+      lastUpdate: jt
+          ? fix ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true)
+          : trackerLiveData['datetime'] != null
           ? DateTime.parse(trackerLiveData['datetime'] as String)
           : lastUpdate,
     );
@@ -144,6 +170,8 @@ class VehicleLocationModel extends VehicleLocationEntity {
       speed: entity.speed,
       battery: entity.battery,
       hasBattery: entity.hasBattery,
+      hasSpeed: entity.hasSpeed,
+      hasFixTime: entity.hasFixTime,
       readings: entity.readings,
       lastCommunicationAt: entity.lastCommunicationAt,
       positionReceivedAt: entity.positionReceivedAt,

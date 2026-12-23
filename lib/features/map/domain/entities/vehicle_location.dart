@@ -46,13 +46,17 @@ class VehicleLocationEntity extends Equatable {
 
   /// Whether the tracker is online
   final bool _reportedOnline;
+  final bool hasSpeed;
+  final bool hasFixTime;
   final DateTime? lastCommunicationAt;
   final DateTime? positionReceivedAt;
 
   bool get showLiveSpeed =>
-      lastCommunicationAt == null ||
-      connection == TrackerConnection.moving ||
-      connection == TrackerConnection.stationary;
+      hasSpeed &&
+      hasFixTime &&
+      (lastCommunicationAt == null ||
+          connection == TrackerConnection.moving ||
+          connection == TrackerConnection.stationary);
 
   TrackerConnection connectionAt(DateTime now) {
     final contact = lastCommunicationAt;
@@ -66,6 +70,7 @@ class VehicleLocationEntity extends Equatable {
     final age = now.difference(contact).inMilliseconds;
     if (age < -5000 || age >= 390000) return TrackerConnection.offline;
     if (age >= 330000) return TrackerConnection.delayed;
+    if (!hasSpeed || !hasFixTime) return TrackerConnection.connected;
     final fixAge = now.difference(lastUpdate).inMilliseconds;
     if (fixAge < -5000 || fixAge >= 90000) {
       return speed == 0 &&
@@ -96,6 +101,8 @@ class VehicleLocationEntity extends Equatable {
     required this.speed,
     required this.battery,
     this.hasBattery = true,
+    this.hasSpeed = true,
+    this.hasFixTime = true,
     this.readings,
     required bool isOnline,
     this.lastCommunicationAt,
@@ -148,6 +155,8 @@ class VehicleLocationEntity extends Equatable {
       longitude: longitude ?? this.longitude,
       speed: speed ?? this.speed,
       battery: battery ?? this.battery,
+      hasSpeed: speed != null || hasSpeed,
+      hasFixTime: lastUpdate != null || hasFixTime,
       hasBattery: battery != null || hasBattery,
       readings: readings,
       isOnline: isOnline ?? _reportedOnline,
@@ -170,6 +179,8 @@ class VehicleLocationEntity extends Equatable {
     speed,
     battery,
     hasBattery,
+    hasSpeed,
+    hasFixTime,
     readings,
     _reportedOnline,
     lastCommunicationAt,

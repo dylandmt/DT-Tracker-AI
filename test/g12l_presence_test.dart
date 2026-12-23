@@ -22,6 +22,39 @@ void main() {
         trackerLiveData: data,
       );
 
+  test('DEV179 incomplete speed never implies rest or movement', () {
+    for (final invalid in [null, -1, double.nan, '0', double.infinity]) {
+      final data = {...sample, 'speed': invalid};
+      for (final v in [read(data), read(sample).updateWithTrackerData(data)]) {
+        expect(v.hasSpeed, isFalse);
+        expect(v.showLiveSpeed, isFalse);
+        expect(v.connectionAt(now), TrackerConnection.connected);
+        expect(VehicleLocationModel.fromEntity(v).hasSpeed, isFalse);
+      }
+    }
+  });
+  test('DEV179 invalid position time never becomes a fresh fix', () {
+    for (final invalid in [
+      null,
+      'bad',
+      '2025-02-30T01:00:00Z',
+      '2025-01-01T24:00:00Z',
+    ]) {
+      final data = {...sample, 'speed': 35, 'datetime': invalid};
+      for (final v in [read(data), read(sample).updateWithTrackerData(data)]) {
+        expect(v.hasFixTime, isFalse);
+        expect(v.connectionAt(now), TrackerConnection.connected);
+        expect(v.showLiveSpeed, isFalse);
+        expect(v.copyWithLocation().hasFixTime, isFalse);
+      }
+    }
+  });
+  test('DEV179 missing contact cannot assert an old online flag', () {
+    expect(
+      read({...sample, 'receivedAt': null, 'lastHeartbeatAt': null}).isOnline,
+      isFalse,
+    );
+  });
   test('Delayed GPS delivery is not a heartbeat', () {
     final v = read({...sample, 'receivedAt': now.toIso8601String()});
     expect(v.connectionAt(now), TrackerConnection.connected);

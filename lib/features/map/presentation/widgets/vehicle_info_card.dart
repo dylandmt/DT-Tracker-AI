@@ -140,7 +140,7 @@ class _VehicleInfoCardState extends State<VehicleInfoCard> {
                         '${l10n.trackerContact} · ${at.localizedTimeAgo(context)}',
                       ),
                       Text(
-                        '${l10n.trackerPosition} · ${widget.vehicle.lastUpdate.localizedTimeAgo(context)}',
+                        '${l10n.trackerPosition} · ${widget.vehicle.hasFixTime ? widget.vehicle.lastUpdate.localizedTimeAgo(context) : '—'}',
                       ),
                     ],
                     if (widget.vehicle.readings case final r?)
@@ -256,7 +256,9 @@ class _VehicleInfoCardState extends State<VehicleInfoCard> {
           child: _metric(
             context,
             Icons.schedule_outlined,
-            widget.vehicle.lastUpdate.localizedTimeAgo(context),
+            widget.vehicle.hasFixTime
+                ? widget.vehicle.lastUpdate.localizedTimeAgo(context)
+                : '—',
             l10n.updated,
             context.dtColors.textSecondary,
           ),

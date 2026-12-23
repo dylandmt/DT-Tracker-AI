@@ -1798,4 +1798,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noPhotosYet => 'No photos yet';
+
+  @override
+  String deleteExclusiveZones(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count geofences assigned only to this vehicle will also be deleted.',
+      one: '1 geofence assigned only to this vehicle will also be deleted.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String keepSharedZones(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count shared geofences will be kept.',
+      one: '1 shared geofence will be kept.',
+    );
+    return '$_temp0 Only this vehicle will be removed.';
+  }
+
+  @override
+  String deleteWithZones(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Delete vehicle and geofences',
+      one: 'Delete vehicle and geofence',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get geofenceDeletionLimit =>
+      'More than 240 geofences are assigned. Contact support to review the assignments.';
 }

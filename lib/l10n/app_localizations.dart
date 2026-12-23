@@ -3319,6 +3319,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No photos yet'**
   String get noPhotosYet;
+
+  /// No description provided for @deleteExclusiveZones.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 geofence assigned only to this vehicle will also be deleted.} other{{count} geofences assigned only to this vehicle will also be deleted.}}'**
+  String deleteExclusiveZones(int count);
+
+  /// No description provided for @keepSharedZones.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 shared geofence will be kept.} other{{count} shared geofences will be kept.}} Only this vehicle will be removed.'**
+  String keepSharedZones(int count);
+
+  /// No description provided for @deleteWithZones.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Delete vehicle and geofence} other{Delete vehicle and geofences}}'**
+  String deleteWithZones(int count);
+
+  /// No description provided for @geofenceDeletionLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'More than 240 geofences are assigned. Contact support to review the assignments.'**
+  String get geofenceDeletionLimit;
 }
 
 class _AppLocalizationsDelegate

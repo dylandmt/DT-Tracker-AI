@@ -178,7 +178,18 @@ class TrackerBackendDataSource {
       expectedOwner: owner,
     );
     final id = preview['operationId'];
+    // Backends without impact metadata block deletion when zones exist.
+    final impact = preview.containsKey('geofenceImpact')
+        ? preview['geofenceImpact']
+        : const {'exclusive': 0, 'shared': 0};
+    final exclusive = impact is Map ? impact['exclusive'] : null;
+    final shared = impact is Map ? impact['shared'] : null;
     if (_auth.currentUser?.uid != owner ||
+        exclusive is! int ||
+        shared is! int ||
+        exclusive < 0 ||
+        shared < 0 ||
+        exclusive + shared > 240 ||
         id is! String ||
         !RegExp(r'^[a-f0-9]{64}$').hasMatch(id) ||
         preview['name'] != name ||
@@ -188,7 +199,12 @@ class TrackerBackendDataSource {
         errorCode: 'STATE_CONFLICT',
       );
     }
-    return DeletionIntent(owner: owner, operationId: id);
+    return DeletionIntent(
+      owner: owner,
+      operationId: id,
+      exclusive: exclusive,
+      shared: shared,
+    );
   }
 
   Future<void> deleteVehicle({
@@ -203,7 +219,15 @@ class TrackerBackendDataSource {
       '/vehicles/$vehicleId',
       method: 'DELETE',
       expectedOwner: intent.owner,
-      body: {'operationId': intent.operationId, if (pin != null) 'pin': pin},
+      body: {
+        'operationId': intent.operationId,
+        if (intent.affectsGeofences)
+          'geofenceImpact': {
+            'exclusive': intent.exclusive,
+            'shared': intent.shared,
+          },
+        if (pin != null) 'pin': pin,
+      },
     );
   }
 

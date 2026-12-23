@@ -47,9 +47,9 @@ abstract class VehicleRepository {
 
   /// Delete a vehicle
   ///
-  /// This also unlinks any associated tracker
+  /// Only unlinked vehicles can be deleted.
   /// Returns void on success or [Failure] on error
-  Future<Either<Failure, void>> deleteVehicle(String id);
+  Future<Either<Failure, void>> deleteVehicle(String id, {String? pin});
 
   /// Upload an image for a vehicle
   ///

@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:dt_tracker_ai/core/errors/failures.dart';
-import 'package:dt_tracker_ai/core/usecases/usecase.dart';
 import 'package:dt_tracker_ai/features/vehicles/domain/usecases/delete_vehicle.dart';
 import 'package:dt_tracker_ai/features/vehicles/domain/usecases/get_vehicles.dart';
 import 'package:dt_tracker_ai/features/vehicles/domain/usecases/watch_vehicles.dart';
@@ -35,7 +34,7 @@ void main() {
     'emits deleting then deleted when vehicle deletion succeeds',
     setUp: () {
       when(
-        () => deleteVehicle(const IdParams(id: 'vehicle-1')),
+        () => deleteVehicle(const DeleteVehicleParams(id: 'vehicle-1')),
       ).thenAnswer((_) async => const Right<Failure, void>(null));
     },
     build: () => buildBloc,
@@ -46,14 +45,18 @@ void main() {
       VehiclesState(status: VehiclesStatus.deleted, vehicles: []),
     ],
     verify: (_) {
-      verify(() => deleteVehicle(const IdParams(id: 'vehicle-1'))).called(1);
+      verify(
+        () => deleteVehicle(const DeleteVehicleParams(id: 'vehicle-1')),
+      ).called(1);
     },
   );
 
   blocTest<VehiclesBloc, VehiclesState>(
     'emits an error and keeps the detail page open when deletion fails',
     setUp: () {
-      when(() => deleteVehicle(const IdParams(id: 'vehicle-1'))).thenAnswer(
+      when(
+        () => deleteVehicle(const DeleteVehicleParams(id: 'vehicle-1')),
+      ).thenAnswer(
         (_) async => const Left<Failure, void>(
           ServerFailure(message: 'Unable to unlink tracker'),
         ),

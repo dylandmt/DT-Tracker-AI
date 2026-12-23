@@ -483,8 +483,13 @@ class _VehicleDetailPageState extends State<VehicleDetailPage> {
 
     final confirmed = await showDeleteVehicleDialog(context, vehicle);
     if (confirmed == true && !vehicle.hasTracker && context.mounted) {
+      final authorization = await authorizeTrackerUnlink(
+        context,
+        instructions: context.l10n.deleteVehicle,
+      );
+      if (authorization == null || !context.mounted) return;
       context.read<VehiclesBloc>().add(
-        DeleteVehicleRequested(vehicleId: vehicle.id),
+        DeleteVehicleRequested(vehicleId: vehicle.id, pin: authorization.pin),
       );
     }
   }

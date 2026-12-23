@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/route_constants.dart';
+import '../../../../core/security/tracker_security_dialogs.dart';
 import '../../../../core/design/dt_components.dart';
 import '../../../../core/design/dt_design_tokens.dart';
 import '../../../../core/utils/extensions.dart';
@@ -169,9 +170,14 @@ class _VehiclesPageState extends State<VehiclesPage> {
     VehicleEntity vehicle,
   ) async {
     final confirmed = await showDeleteVehicleDialog(context, vehicle);
-    if (confirmed == true && context.mounted) {
+    if (confirmed == true && !vehicle.hasTracker && context.mounted) {
+      final authorization = await authorizeTrackerUnlink(
+        context,
+        instructions: context.l10n.deleteVehicle,
+      );
+      if (authorization == null || !context.mounted) return;
       context.read<VehiclesBloc>().add(
-        DeleteVehicleRequested(vehicleId: vehicle.id),
+        DeleteVehicleRequested(vehicleId: vehicle.id, pin: authorization.pin),
       );
     }
   }

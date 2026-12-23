@@ -104,7 +104,9 @@ class VehiclesBloc extends Bloc<VehiclesEvent, VehiclesState> {
   ) async {
     emit(state.copyWith(status: VehiclesStatus.deleting));
 
-    final result = await deleteVehicle(IdParams(id: event.vehicleId));
+    final result = await deleteVehicle(
+      DeleteVehicleParams(id: event.vehicleId, pin: event.pin),
+    );
 
     result.fold(
       (failure) => emit(

@@ -20,9 +20,6 @@ abstract class VehicleRemoteDataSource {
   /// Update an existing vehicle
   Future<VehicleModel> updateVehicle(String userId, VehicleModel vehicle);
 
-  /// Delete a vehicle
-  Future<void> deleteVehicle(String userId, String vehicleId);
-
   /// Set the tracker ID for a vehicle
   Future<void> setTrackerId(String userId, String vehicleId, String? trackerId);
 }
@@ -110,15 +107,6 @@ class VehicleRemoteDataSourceImpl implements VehicleRemoteDataSource {
       return VehicleModel.fromFirestore(doc);
     } catch (e) {
       throw ServerException(message: 'Failed to update vehicle: $e');
-    }
-  }
-
-  @override
-  Future<void> deleteVehicle(String userId, String vehicleId) async {
-    try {
-      await _vehiclesRef(userId).doc(vehicleId).delete();
-    } catch (e) {
-      throw ServerException(message: 'Failed to delete vehicle: $e');
     }
   }
 

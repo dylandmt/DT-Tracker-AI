@@ -135,16 +135,6 @@ class _VehicleInfoCardState extends State<VehicleInfoCard> {
                     ),
                     const SizedBox(height: DTSpacing.sm),
                     _trackerDetails(context, l10n),
-                    if (widget.vehicle.lastCommunicationAt case final at?) ...[
-                      Text(
-                        '${l10n.trackerContact} · ${at.localizedTimeAgo(context)}',
-                      ),
-                      Text(
-                        '${l10n.trackerPosition} · ${widget.vehicle.hasFixTime ? widget.vehicle.lastUpdate.localizedTimeAgo(context) : '—'}',
-                      ),
-                    ],
-                    if (widget.vehicle.readings case final r?)
-                      ..._readingRows(context, l10n, r),
                     const SizedBox(height: DTSpacing.md),
                     _quickActions(context, l10n),
                   ],
@@ -196,36 +186,6 @@ class _VehicleInfoCardState extends State<VehicleInfoCard> {
         ),
     ],
   );
-
-  Iterable<Widget> _readingRows(
-    BuildContext context,
-    AppLocalizations l10n,
-    TrackerReadings r,
-  ) sync* {
-    final rows = [
-      (l10n.trackerExternalVolts, r.externalVolts, 2, ' V'),
-      (l10n.trackerSatellites, r.satellites, 0, ''),
-      (l10n.trackerGsm, r.gsm, 0, ' /33'),
-      (l10n.trackerMileageKm, r.mileageKm, 1, ' km'),
-      (l10n.trackerAltitudeMeters, r.altitudeMeters, 0, ' m'),
-      (l10n.trackerHeadingDegrees, r.headingDegrees, 0, '°'),
-    ];
-    for (final (label, value, decimals, unit) in rows) {
-      if (value == null) continue;
-      yield Padding(
-        padding: const EdgeInsets.only(top: DTSpacing.sm),
-        child: Row(
-          children: [
-            Expanded(child: Text(label)),
-            Text(
-              value.toStringAsFixed(decimals) + unit,
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
-          ],
-        ),
-      );
-    }
-  }
 
   Widget _compactMetrics(BuildContext context, AppLocalizations l10n) => Row(
     children: [
@@ -336,26 +296,68 @@ class _VehicleInfoCardState extends State<VehicleInfoCard> {
     ],
   );
 
-  Widget _trackerDetails(BuildContext context, AppLocalizations l10n) =>
-      DTGlassCard(
-        child: Column(
-          children: [
-            _detailRow(
-              context,
-              Icons.gps_fixed,
-              l10n.tracker,
-              widget.vehicle.trackerId,
-            ),
-            const Divider(height: DTSpacing.lg),
-            _detailRow(
-              context,
-              Icons.wifi_outlined,
-              l10n.tracking,
-              _statusLabel(l10n, widget.vehicle),
-            ),
-          ],
+  Widget _trackerDetails(BuildContext context, AppLocalizations l10n) {
+    final vehicle = widget.vehicle;
+    final readings = vehicle.readings;
+    final rows = [
+      (Icons.gps_fixed, l10n.tracker, vehicle.trackerId),
+      (Icons.wifi_outlined, l10n.tracking, _statusLabel(l10n, vehicle)),
+      if (vehicle.lastCommunicationAt case final at?) ...[
+        (
+          Icons.schedule_outlined,
+          l10n.trackerContact,
+          at.localizedTimeAgo(context),
         ),
-      );
+        (
+          Icons.location_on_outlined,
+          l10n.trackerPosition,
+          vehicle.hasFixTime
+              ? vehicle.lastUpdate.localizedTimeAgo(context)
+              : '—',
+        ),
+      ],
+      if (readings?.externalVolts case final volts?)
+        (
+          Icons.power_outlined,
+          l10n.trackerExternalVolts,
+          '${volts.toStringAsFixed(2)} V',
+        ),
+      if (readings?.gsm case final signal?)
+        (
+          Icons.signal_cellular_alt,
+          l10n.trackerGsm,
+          '${signal.toStringAsFixed(0)} /33',
+        ),
+      if (readings?.mileageKm case final distance?)
+        (
+          Icons.route_outlined,
+          l10n.trackerMileageKm,
+          '${distance.toStringAsFixed(1)} km',
+        ),
+      if (readings?.altitudeMeters case final altitude?)
+        (
+          Icons.terrain_outlined,
+          l10n.trackerAltitudeMeters,
+          '${altitude.toStringAsFixed(0)} m',
+        ),
+      if (readings?.headingDegrees case final heading?)
+        (
+          Icons.explore_outlined,
+          l10n.trackerHeadingDegrees,
+          '${heading.toStringAsFixed(0)}°',
+        ),
+    ];
+    return DTGlassCard(
+      child: Column(
+        children: [
+          for (final (index, (icon, label, value)) in rows.indexed) ...[
+            if (index > 0) const Divider(height: DTSpacing.lg),
+            _detailRow(context, icon, label, value),
+          ],
+        ],
+      ),
+    );
+  }
 
   Widget _detailRow(
     BuildContext context,
@@ -369,7 +371,14 @@ class _VehicleInfoCardState extends State<VehicleInfoCard> {
       Expanded(
         child: Text(label, style: Theme.of(context).textTheme.bodyMedium),
       ),
-      Text(value, style: Theme.of(context).textTheme.labelMedium),
+      const SizedBox(width: DTSpacing.xs),
+      Expanded(
+        child: Text(
+          value,
+          textAlign: TextAlign.end,
+          style: Theme.of(context).textTheme.labelMedium,
+        ),
+      ),
     ],
   );
 

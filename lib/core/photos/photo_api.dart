@@ -48,29 +48,46 @@ class PhotoApi {
     String? vehicleId,
   }) async {
     if (vehicleId != null && !RegExp(r'^[\w-]{1,128}$').hasMatch(vehicleId)) {
-      {
-        throw const FormatException('Invalid vehicle');
-      }
-    }
-    // Native compression converts HEIC to JPEG without writing another file.
-    final bytes = await compressor.compressFileToBytes(
-      filePath: filePath,
-      quality: 85,
-      maxWidth: 1600,
-      maxHeight: 1600,
-    );
-    if (bytes == null || bytes.isEmpty || bytes.length > maxPhotoBytes) {
-      {
-        throw const ServerException(message: 'Choose a photo up to 5 MB.');
-      }
+      throw const FormatException('Invalid vehicle');
     }
     final target = vehicleId == null ? 'profile' : 'vehicles/$vehicleId';
-    final result = await _request('POST', target, bytes: bytes, uid: uid);
-    final path = photoPath(jsonDecode(utf8.decode(result))['path'] as String);
-    if (!path.startsWith('users/$uid/$target/private-images/')) {
-      throw const FormatException('Unexpected photo');
+    // Re-encode from the original selection, never from a previous lossy pass.
+    // Aim for a sub-MiB vehicle upload before falling back to the API limit.
+    const sizes = [(1600, 85), (1280, 76), (960, 68)];
+    final attempts = vehicleId == null ? sizes.take(1) : sizes;
+    for (final (side, quality) in attempts) {
+      final bytes = await compressor.compressFileToBytes(
+        filePath: filePath,
+        quality: quality,
+        maxWidth: side,
+        maxHeight: side,
+      );
+      final last = side == attempts.last.$1;
+      if (bytes == null || bytes.isEmpty) {
+        throw const ServerException(message: 'Could not open this photo.');
+      }
+      if (!last && bytes.length >= 1024 * 1024) continue;
+      if (bytes.length > maxPhotoBytes) {
+        throw const ServerException(message: 'Choose a photo up to 5 MB.');
+      }
+      try {
+        final result = await _request('POST', target, bytes: bytes, uid: uid);
+        final path = photoPath(
+          jsonDecode(utf8.decode(result))['path'] as String,
+        );
+        if (!path.startsWith('users/$uid/$target/private-images/')) {
+          throw const FormatException('Unexpected photo');
+        }
+        return path;
+      } on ServerException catch (error) {
+        // Only retry explicit rejections before storage. An ambiguous failure
+        // could already have committed the photo to the vehicle.
+        if (last || (error.statusCode != 413 && error.statusCode != 415)) {
+          rethrow;
+        }
+      }
     }
-    return path;
+    throw const ServerException(message: 'Could not prepare this photo.');
   }
 
   Future<Uint8List> _request(
@@ -97,7 +114,17 @@ class PhotoApi {
       request.followRedirects = false;
       request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
       if (bytes != null) {
-        request.headers.set(HttpHeaders.contentTypeHeader, 'image/jpeg');
+        // Match the API's signature check even if the native encoder
+        // returns a different supported format from the file extension.
+        final mime = switch (bytes) {
+          [0xff, 0xd8, 0xff, ...] => 'image/jpeg',
+          [0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10, ...] => 'image/png',
+          [82, 73, 70, 70, _, _, _, _, 87, 69, 66, 80, ...] => 'image/webp',
+          _ => throw const ServerException(
+            message: 'Unsupported photo. Choose a different image.',
+          ),
+        };
+        request.headers.set(HttpHeaders.contentTypeHeader, mime);
         request.contentLength = bytes.length;
         request.add(bytes);
       }
@@ -106,8 +133,15 @@ class PhotoApi {
               const {'GET': 200, 'DELETE': 204, 'POST': 201}[method] ||
           (method == 'GET' &&
               response.headers.contentType?.mimeType != 'image/jpeg')) {
-        throw const ServerException(
-          message: 'Photo unavailable. Please try again.',
+        throw ServerException(
+          statusCode: response.statusCode,
+          message: switch (response.statusCode) {
+            413 => 'Photo too large. Choose a smaller image.',
+            415 => 'Unsupported photo. Choose a different image.',
+            409 => 'Maximum number of images (5) reached',
+            429 => 'Too many requests. Please try again later.',
+            _ => 'Photo unavailable. Please try again.',
+          },
         );
       }
       final result = BytesBuilder(copy: false);

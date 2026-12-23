@@ -70,6 +70,113 @@ void main() {
     },
   );
 
+  group('vehicle gallery uploads', () {
+    late HttpServer server;
+    late PhotoApi api;
+    late _Compressor compressor;
+    const path = 'users/a/vehicles/v/private-images/photo.jpg';
+
+    setUp(() async {
+      final auth = _Auth();
+      final user = _User();
+      when(() => auth.currentUser).thenReturn(user);
+      when(() => user.uid).thenReturn('a');
+      when(
+        () => user.tenantId,
+      ).thenReturn(EnvironmentConfig.firebaseAuthTenantId);
+      when(() => user.getIdToken()).thenAnswer((_) async => 'test-only');
+      compressor = _Compressor();
+      server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      api = PhotoApi.loopback(auth, server.port);
+    });
+
+    void encode(int side, int quality, int size) {
+      when(
+        () => compressor.compressFileToBytes(
+          filePath: 'gallery.heic',
+          maxHeight: side,
+          maxWidth: side,
+          quality: quality,
+        ),
+      ).thenAnswer((_) async => Uint8List(size)..setAll(0, [255, 216, 255]));
+    }
+
+    Future<String> upload() =>
+        api.upload(compressor, 'gallery.heic', 'a', vehicleId: 'v');
+
+    test(
+      'downsizes a large selection locally before sending it once',
+      () async {
+        encode(1600, 85, 2 * 1024 * 1024);
+        encode(1280, 76, 3000);
+        var posts = 0;
+        server.listen((req) async {
+          posts++;
+          expect(req.uri.path, '/api/v1/photos/vehicles/v');
+          expect(req.headers.contentType?.mimeType, 'image/jpeg');
+          expect(req.contentLength, 3000);
+          await req.drain<void>();
+          req.response.statusCode = 201;
+          req.response.write('{"path":"$path"}');
+          await req.response.close();
+        });
+        expect(await upload(), path);
+        expect(posts, 1);
+      },
+    );
+
+    test(
+      'uses the encoded bytes for the upload type, not the extension',
+      () async {
+        final png = Uint8List.fromList([137, 80, 78, 71, 13, 10, 26, 10]);
+        when(
+          () => compressor.compressFileToBytes(
+            filePath: 'gallery.heic',
+            maxHeight: 1600,
+            maxWidth: 1600,
+            quality: 85,
+          ),
+        ).thenAnswer((_) async => png);
+        server.listen((req) async {
+          expect(req.headers.contentType?.mimeType, 'image/png');
+          await req.drain<void>();
+          req.response.statusCode = 201;
+          req.response.write('{"path":"$path"}');
+          await req.response.close();
+        });
+        expect(await upload(), path);
+      },
+    );
+
+    for (final status in [413, 415, 500]) {
+      test('retries only definite rejections (HTTP $status)', () async {
+        encode(1600, 85, 3000);
+        encode(1280, 76, 1500);
+        final lengths = <int>[];
+        server.listen((req) async {
+          lengths.add(req.contentLength);
+          await req.drain<void>();
+          req.response.statusCode = lengths.length == 1 ? status : 201;
+          req.response.write('{"path":"$path"}');
+          await req.response.close();
+        });
+        if (status == 500) {
+          await expectLater(
+            upload(),
+            throwsA(
+              isA<ServerException>().having((e) => e.statusCode, 'status', 500),
+            ),
+          );
+          expect(lengths, [3000]);
+        } else {
+          expect(await upload(), path);
+          expect(lengths, [3000, 1500]);
+        }
+      });
+    }
+  });
+
   test('private paths and old links resolve without a token', () {
     const path = 'users/a/vehicles/v/images/old.jpg';
     final bucket = EnvironmentConfig.storageUrl.substring(5);

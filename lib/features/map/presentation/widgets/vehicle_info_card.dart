@@ -135,6 +135,8 @@ class _VehicleInfoCardState extends State<VehicleInfoCard> {
                     ),
                     const SizedBox(height: DTSpacing.sm),
                     _trackerDetails(context, l10n),
+                    if (widget.vehicle.readings case final r?)
+                      ..._readingRows(context, l10n, r),
                     const SizedBox(height: DTSpacing.md),
                     _quickActions(context, l10n),
                   ],
@@ -187,6 +189,36 @@ class _VehicleInfoCardState extends State<VehicleInfoCard> {
     ],
   );
 
+  Iterable<Widget> _readingRows(
+    BuildContext context,
+    AppLocalizations l10n,
+    TrackerReadings r,
+  ) sync* {
+    final rows = [
+      (l10n.trackerExternalVolts, r.externalVolts, 2, ' V'),
+      (l10n.trackerSatellites, r.satellites, 0, ''),
+      (l10n.trackerGsm, r.gsm, 0, ' /33'),
+      (l10n.trackerMileageKm, r.mileageKm, 1, ' km'),
+      (l10n.trackerAltitudeMeters, r.altitudeMeters, 0, ' m'),
+      (l10n.trackerHeadingDegrees, r.headingDegrees, 0, '°'),
+    ];
+    for (final (label, value, decimals, unit) in rows) {
+      if (value == null) continue;
+      yield Padding(
+        padding: const EdgeInsets.only(top: DTSpacing.sm),
+        child: Row(
+          children: [
+            Expanded(child: Text(label)),
+            Text(
+              value.toStringAsFixed(decimals) + unit,
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+          ],
+        ),
+      );
+    }
+  }
+
   Widget _compactMetrics(BuildContext context, AppLocalizations l10n) => Row(
     children: [
       Expanded(
@@ -203,7 +235,7 @@ class _VehicleInfoCardState extends State<VehicleInfoCard> {
           child: _metric(
             context,
             Icons.battery_full_outlined,
-            '${widget.vehicle.battery}%',
+            widget.vehicle.hasBattery ? '${widget.vehicle.battery}%' : '—',
             l10n.battery,
             widget.vehicle.isBatteryLow
                 ? context.dtColors.alert

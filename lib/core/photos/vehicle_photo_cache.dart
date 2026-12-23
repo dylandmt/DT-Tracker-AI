@@ -42,6 +42,21 @@ class VehiclePhotoCache extends ChangeNotifier {
   }
 
   // Firestore can still reference a just-deleted image until its next snapshot.
+  void evictVehicle(String owner, String vehicleId) {
+    if (_viewer?.$2 != owner || _viewer != _identity(_api.auth.currentUser)) {
+      return;
+    }
+    final prefix = 'users/$owner/vehicles/$vehicleId/';
+    final paths = _providers.keys
+        .where((path) => path.startsWith(prefix))
+        .toList();
+    for (final path in paths) {
+      _deleted.add(path);
+      PaintingBinding.instance.imageCache.evict(_providers.remove(path)!);
+    }
+    if (paths.isNotEmpty) notifyListeners();
+  }
+
   void markDeleted(String source) {
     final path = photoPath(source);
     _deleted.add(path);

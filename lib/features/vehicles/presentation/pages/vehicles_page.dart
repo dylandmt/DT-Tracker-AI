@@ -168,11 +168,6 @@ class _VehiclesPageState extends State<VehiclesPage> {
     BuildContext context,
     VehicleEntity vehicle,
   ) async {
-    final confirmed = await showDeleteVehicleDialog(context, vehicle);
-    if (confirmed == true && context.mounted) {
-      context.read<VehiclesBloc>().add(
-        DeleteVehicleRequested(vehicleId: vehicle.id),
-      );
-    }
+    await confirmVehicleDeletion(context, vehicle);
   }
 }

@@ -9,6 +9,7 @@ abstract class VehicleImageDataSource {
     required String filePath,
   });
 
+  void evictVehicle(String owner, String vehicleId);
   Future<void> deleteImage(String imageUrl);
 }
 
@@ -36,6 +37,10 @@ class VehicleImageDataSourceImpl implements VehicleImageDataSource {
     cache.invalidate([path]);
     return path;
   }
+
+  @override
+  void evictVehicle(String owner, String vehicleId) =>
+      cache.evictVehicle(owner, vehicleId);
 
   @override
   Future<void> deleteImage(String imageUrl) async {

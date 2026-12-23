@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../domain/entities/deletion_intent.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/network/network_info.dart';
@@ -179,37 +180,48 @@ class VehicleRepositoryImpl implements VehicleRepository {
   }
 
   @override
-  Future<Either<Failure, void>> deleteVehicle(String id) async {
-    if (!await networkInfo.isConnected) {
-      return const Left(NetworkFailure());
-    }
-
+  Future<Either<Failure, void>> deleteVehicle(
+    String id, {
+    required DeletionIntent intent,
+    String? pin,
+  }) async {
+    if (!await networkInfo.isConnected) return const Left(NetworkFailure());
     try {
-      // Get vehicle to check for tracker
-      final vehicle = await vehicleDataSource.getVehicleById(_userId, id);
-
-      // Tracker ownership is managed exclusively by the backend.
-      if (vehicle.trackerId != null) {
-        await backendDataSource.unlinkTracker(vehicleId: id);
-      }
-
-      // Delete all images from storage
-      for (final imageUrl in vehicle.imageUrls) {
-        await imageDataSource.deleteImage(imageUrl);
-      }
-
-      // Delete vehicle
-      await vehicleDataSource.deleteVehicle(_userId, id);
+      await backendDataSource.deleteVehicle(
+        vehicleId: id,
+        intent: intent,
+        pin: pin,
+      );
+      imageDataSource.evictVehicle(intent.owner, id);
       return const Right(null);
+    } on AuthException {
+      return const Left(AuthFailure(message: 'Vuelve a iniciar sesión.'));
     } on ServerException catch (e) {
-      if (e.message.contains('not found')) {
-        return Left(NotFoundFailure(message: e.message));
-      }
-      return Left(ServerFailure(message: e.message));
-    } on AuthException catch (e) {
-      return Left(AuthFailure(message: e.message));
-    } catch (e) {
-      return Left(UnknownFailure(message: e.toString()));
+      final message = switch (e.errorCode) {
+        'VEHICLE_LINKED' =>
+          'Desvincula el rastreador antes de eliminar el vehículo.',
+        'VEHICLE_GEOFENCE' =>
+          'Retira el vehículo de sus geocercas antes de eliminarlo.',
+        'VEHICLE_SHARED' =>
+          'Deja de compartir la ubicación del vehículo antes de eliminarlo.',
+        'STATE_CONFLICT' =>
+          'Hay cambios pendientes. Actualiza la lista e inténtalo de nuevo.',
+        'PHOTO_CONFLICT' =>
+          'No se pudieron validar las fotos. Contacta con soporte.',
+        _ when e.statusCode == 429 =>
+          'Demasiados intentos. Espera unos minutos.',
+        _ when e.statusCode == 401 || e.statusCode == 403 =>
+          'Verifica tu sesión y el PIN de seguridad.',
+        _ =>
+          'No se pudo confirmar la eliminación. Actualiza la lista e inténtalo de nuevo.',
+      };
+      return Left(ServerFailure(message: message));
+    } catch (_) {
+      return const Left(
+        ServerFailure(
+          message: 'No se pudo confirmar la eliminación. Revisa tu conexión.',
+        ),
+      );
     }
   }
 

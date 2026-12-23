@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../../domain/entities/deletion_intent.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../config/environment/environment.dart';
 import '../models/tracker_info_model.dart';
@@ -19,12 +20,14 @@ class TrackerBackendDataSource {
   }) : _auth = firebaseAuth,
        _baseUrl = baseUrl ?? EnvironmentConfig.apiBaseUrl;
 
-  Future<Map<String, dynamic>> _post(
+  Future<Map<String, dynamic>> _send(
     String path, {
+    String method = 'POST',
+    String? expectedOwner,
     Map<String, dynamic>? body,
   }) async {
     final user = _auth.currentUser;
-    if (user == null) {
+    if (user == null || (expectedOwner != null && expectedOwner != user.uid)) {
       throw const AuthException(message: 'User not authenticated');
     }
 
@@ -34,7 +37,8 @@ class TrackerBackendDataSource {
     HttpClientRequest request;
     try {
       final url = Uri.parse('$_baseUrl$path');
-      request = await client.openUrl('POST', url);
+      request = await client.openUrl(method, url);
+      request.followRedirects = false;
     } catch (e) {
       client.close(force: true);
       throw ServerException(message: 'Failed to create request: $e');
@@ -51,6 +55,12 @@ class TrackerBackendDataSource {
       final response = await request.close();
       final responseBody = await response.transform(utf8.decoder).join();
 
+      if (method == 'DELETE' &&
+          response.statusCode >= 200 &&
+          response.statusCode < 300 &&
+          response.statusCode != HttpStatus.noContent) {
+        throw const ServerException(message: 'unexpected_delete_response');
+      }
       if (response.statusCode >= 200 && response.statusCode < 300) {
         if (responseBody.isEmpty) return <String, dynamic>{};
         final decoded = jsonDecode(responseBody) as Map<String, dynamic>;
@@ -125,7 +135,7 @@ class TrackerBackendDataSource {
   /// Returns (TrackerInfoModel?, isAvailable)
   Future<(TrackerInfoModel?, bool)> validateImei(String imei) async {
     try {
-      final res = await _post('/trackers/validate', body: {'imei': imei});
+      final res = await _send('/trackers/validate', body: {'imei': imei});
       final trackerJson = res['tracker'];
       final info = trackerJson is Map<String, dynamic>
           ? TrackerInfoModel.fromJson(trackerJson)
@@ -145,7 +155,7 @@ class TrackerBackendDataSource {
     required String imei,
   }) async {
     try {
-      await _post('/vehicles/$vehicleId/link', body: {'imei': imei});
+      await _send('/vehicles/$vehicleId/link', body: {'imei': imei});
     } on ServerException {
       rethrow;
     } catch (e) {
@@ -153,10 +163,54 @@ class TrackerBackendDataSource {
     }
   }
 
+  Future<DeletionIntent> prepareDeletion({
+    required String vehicleId,
+    required String name,
+    required String plateNumber,
+  }) async {
+    final owner = _auth.currentUser?.uid;
+    if (owner == null || !RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(vehicleId)) {
+      throw const AuthException(message: 'invalid_deletion_context');
+    }
+    final preview = await _send(
+      '/vehicles/$vehicleId/deletion-preview',
+      method: 'GET',
+      expectedOwner: owner,
+    );
+    final id = preview['operationId'];
+    if (_auth.currentUser?.uid != owner ||
+        id is! String ||
+        !RegExp(r'^[a-f0-9]{64}$').hasMatch(id) ||
+        preview['name'] != name ||
+        preview['plateNumber'] != plateNumber) {
+      throw const ServerException(
+        message: 'STATE_CONFLICT',
+        errorCode: 'STATE_CONFLICT',
+      );
+    }
+    return DeletionIntent(owner: owner, operationId: id);
+  }
+
+  Future<void> deleteVehicle({
+    required String vehicleId,
+    required DeletionIntent intent,
+    String? pin,
+  }) async {
+    if (!RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(vehicleId)) {
+      throw const ServerException(message: 'invalid_vehicle_id');
+    }
+    await _send(
+      '/vehicles/$vehicleId',
+      method: 'DELETE',
+      expectedOwner: intent.owner,
+      body: {'operationId': intent.operationId, if (pin != null) 'pin': pin},
+    );
+  }
+
   /// Unlink tracker from vehicle
   Future<void> unlinkTracker({required String vehicleId, String? pin}) async {
     try {
-      await _post(
+      await _send(
         '/vehicles/$vehicleId/unlink',
         body: pin == null ? null : {'pin': pin},
       );
@@ -174,7 +228,7 @@ class TrackerBackendDataSource {
     required String desiredState,
     required String pin,
   }) {
-    return _post(
+    return _send(
       '/vehicles/$vehicleId/relay-commands',
       body: {'desiredState': desiredState, 'pin': pin},
     );

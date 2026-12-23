@@ -13,8 +13,9 @@ class TrackerUnlinkAuthorization {
 }
 
 Future<TrackerUnlinkAuthorization?> authorizeTrackerUnlink(
-  BuildContext context,
-) async {
+  BuildContext context, {
+  String? instructions,
+}) async {
   final security = sl<TrackerSecurityService>();
   try {
     if (!await security.hasPin()) return const TrackerUnlinkAuthorization();
@@ -30,7 +31,7 @@ Future<TrackerUnlinkAuthorization?> authorizeTrackerUnlink(
     context: context,
     barrierDismissible: false,
     builder: (_) => _TrackerPinAuthorizationDialog(
-      instructions: context.l10n.enterSecurityPinToUnlink,
+      instructions: instructions ?? context.l10n.enterSecurityPinToUnlink,
     ),
   );
   return pin == null ? null : TrackerUnlinkAuthorization(pin: pin);

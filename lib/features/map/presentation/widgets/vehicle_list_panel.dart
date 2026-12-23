@@ -149,7 +149,9 @@ class _VehicleListPanelState extends State<VehicleListPanel> {
                             statusLabel: _statusLabel(l10n, vehicle),
                             leading: _vehicleImage(context, vehicle),
                             trailing: Text(
-                              vehicle.speed.localizedSpeed(context),
+                              vehicle.showLiveSpeed
+                                  ? vehicle.speed.localizedSpeed(context)
+                                  : '—',
                               style: Theme.of(context).textTheme.labelMedium,
                             ),
                             onTap: () => widget.onVehicleSelected(vehicle),
@@ -188,10 +190,13 @@ class _VehicleListPanelState extends State<VehicleListPanel> {
       };
 
   String _statusLabel(AppLocalizations l10n, VehicleLocationEntity vehicle) =>
-      switch (vehicle.status) {
-        VehicleStatus.moving => l10n.moving,
-        VehicleStatus.idle => l10n.idle,
-        VehicleStatus.offline => l10n.offline,
+      switch (vehicle.connection) {
+        TrackerConnection.resting => l10n.trackerResting,
+        TrackerConnection.delayed => l10n.trackerDelayed,
+        TrackerConnection.connected => l10n.online,
+        TrackerConnection.moving => l10n.moving,
+        TrackerConnection.stationary => l10n.idle,
+        TrackerConnection.offline => l10n.offline,
       };
 
   DTVehicleStatus _designStatus(VehicleLocationEntity vehicle) =>

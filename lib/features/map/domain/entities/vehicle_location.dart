@@ -45,7 +45,46 @@ class VehicleLocationEntity extends Equatable {
   final TrackerReadings? readings;
 
   /// Whether the tracker is online
-  final bool isOnline;
+  final bool _reportedOnline;
+  final bool hasSpeed;
+  final bool hasFixTime;
+  final DateTime? lastCommunicationAt;
+  final DateTime? positionReceivedAt;
+
+  bool get showLiveSpeed =>
+      hasSpeed &&
+      hasFixTime &&
+      (lastCommunicationAt == null ||
+          connection == TrackerConnection.moving ||
+          connection == TrackerConnection.stationary);
+
+  TrackerConnection connectionAt(DateTime now) {
+    final contact = lastCommunicationAt;
+    if (contact == null) {
+      return _reportedOnline
+          ? (speed > 0
+                ? TrackerConnection.moving
+                : TrackerConnection.stationary)
+          : TrackerConnection.offline;
+    }
+    final age = now.difference(contact).inMilliseconds;
+    if (age < -5000 || age >= 390000) return TrackerConnection.offline;
+    if (age >= 330000) return TrackerConnection.delayed;
+    if (!hasSpeed || !hasFixTime) return TrackerConnection.connected;
+    final fixAge = now.difference(lastUpdate).inMilliseconds;
+    if (fixAge < -5000 || fixAge >= 90000) {
+      return speed == 0 &&
+              positionReceivedAt != null &&
+              contact.isAfter(positionReceivedAt!) &&
+              contact.isAfter(lastUpdate)
+          ? TrackerConnection.resting
+          : TrackerConnection.connected;
+    }
+    return speed > 0 ? TrackerConnection.moving : TrackerConnection.stationary;
+  }
+
+  TrackerConnection get connection => connectionAt(DateTime.now());
+  bool get isOnline => connection != TrackerConnection.offline;
 
   /// Last update timestamp
   final DateTime lastUpdate;
@@ -62,21 +101,27 @@ class VehicleLocationEntity extends Equatable {
     required this.speed,
     required this.battery,
     this.hasBattery = true,
+    this.hasSpeed = true,
+    this.hasFixTime = true,
     this.readings,
-    required this.isOnline,
+    required bool isOnline,
+    this.lastCommunicationAt,
+    this.positionReceivedAt,
     required this.lastUpdate,
-  });
+  }) : _reportedOnline = isOnline;
 
   /// Check if the vehicle is currently moving
-  bool get isMoving => speed > 0 && isOnline;
+  bool get isMoving => connection == TrackerConnection.moving;
 
   /// Check if the vehicle is idle (online but not moving)
-  bool get isIdle => speed == 0 && isOnline;
+  bool get isIdle =>
+      connection == TrackerConnection.stationary ||
+      connection == TrackerConnection.resting;
 
   /// Get vehicle status
   VehicleStatus get status {
     if (!isOnline) return VehicleStatus.offline;
-    if (speed > 0) return VehicleStatus.moving;
+    if (isMoving) return VehicleStatus.moving;
     return VehicleStatus.idle;
   }
 
@@ -110,9 +155,13 @@ class VehicleLocationEntity extends Equatable {
       longitude: longitude ?? this.longitude,
       speed: speed ?? this.speed,
       battery: battery ?? this.battery,
+      hasSpeed: speed != null || hasSpeed,
+      hasFixTime: lastUpdate != null || hasFixTime,
       hasBattery: battery != null || hasBattery,
       readings: readings,
-      isOnline: isOnline ?? this.isOnline,
+      isOnline: isOnline ?? _reportedOnline,
+      lastCommunicationAt: lastCommunicationAt,
+      positionReceivedAt: positionReceivedAt,
       lastUpdate: lastUpdate ?? this.lastUpdate,
     );
   }
@@ -130,10 +179,23 @@ class VehicleLocationEntity extends Equatable {
     speed,
     battery,
     hasBattery,
+    hasSpeed,
+    hasFixTime,
     readings,
-    isOnline,
+    _reportedOnline,
+    lastCommunicationAt,
+    positionReceivedAt,
     lastUpdate,
   ];
+}
+
+enum TrackerConnection {
+  moving,
+  stationary,
+  resting,
+  connected,
+  delayed,
+  offline,
 }
 
 /// Vehicle status enumeration

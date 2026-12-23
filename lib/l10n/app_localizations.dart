@@ -998,6 +998,30 @@ abstract class AppLocalizations {
   /// **'Speed'**
   String get speed;
 
+  /// No description provided for @trackerResting.
+  ///
+  /// In en, this message translates to:
+  /// **'Likely resting'**
+  String get trackerResting;
+
+  /// No description provided for @trackerDelayed.
+  ///
+  /// In en, this message translates to:
+  /// **'Signal delayed'**
+  String get trackerDelayed;
+
+  /// No description provided for @trackerContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Last contact'**
+  String get trackerContact;
+
+  /// No description provided for @trackerPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Last location'**
+  String get trackerPosition;
+
   /// No description provided for @trackerExternalVolts.
   ///
   /// In en, this message translates to:

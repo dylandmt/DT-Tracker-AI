@@ -135,6 +135,14 @@ class _VehicleInfoCardState extends State<VehicleInfoCard> {
                     ),
                     const SizedBox(height: DTSpacing.sm),
                     _trackerDetails(context, l10n),
+                    if (widget.vehicle.lastCommunicationAt case final at?) ...[
+                      Text(
+                        '${l10n.trackerContact} · ${at.localizedTimeAgo(context)}',
+                      ),
+                      Text(
+                        '${l10n.trackerPosition} · ${widget.vehicle.hasFixTime ? widget.vehicle.lastUpdate.localizedTimeAgo(context) : '—'}',
+                      ),
+                    ],
                     if (widget.vehicle.readings case final r?)
                       ..._readingRows(context, l10n, r),
                     const SizedBox(height: DTSpacing.md),
@@ -225,7 +233,9 @@ class _VehicleInfoCardState extends State<VehicleInfoCard> {
         child: _metric(
           context,
           Icons.speed_outlined,
-          widget.vehicle.speed.localizedSpeed(context),
+          !widget.vehicle.showLiveSpeed
+              ? '—'
+              : widget.vehicle.speed.localizedSpeed(context),
           l10n.speed,
           Theme.of(context).colorScheme.primary,
         ),
@@ -246,7 +256,9 @@ class _VehicleInfoCardState extends State<VehicleInfoCard> {
           child: _metric(
             context,
             Icons.schedule_outlined,
-            widget.vehicle.lastUpdate.localizedTimeAgo(context),
+            widget.vehicle.hasFixTime
+                ? widget.vehicle.lastUpdate.localizedTimeAgo(context)
+                : '—',
             l10n.updated,
             context.dtColors.textSecondary,
           ),
@@ -428,10 +440,13 @@ class _VehicleInfoCardState extends State<VehicleInfoCard> {
   );
 
   String _statusLabel(AppLocalizations l10n, VehicleLocationEntity vehicle) =>
-      switch (vehicle.status) {
-        VehicleStatus.moving => l10n.moving,
-        VehicleStatus.idle => l10n.idle,
-        VehicleStatus.offline => l10n.offline,
+      switch (vehicle.connection) {
+        TrackerConnection.resting => l10n.trackerResting,
+        TrackerConnection.delayed => l10n.trackerDelayed,
+        TrackerConnection.connected => l10n.online,
+        TrackerConnection.moving => l10n.moving,
+        TrackerConnection.stationary => l10n.idle,
+        TrackerConnection.offline => l10n.offline,
       };
 
   DTVehicleStatus _designStatus(VehicleLocationEntity vehicle) =>

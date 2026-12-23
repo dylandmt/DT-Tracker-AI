@@ -50,6 +50,7 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
   bool _locationServicesEnabled = true;
   bool _servicesBannerDismissed = false;
   List<_SharedVehicleLocation> _sharedLocations = const [];
+  Timer? _presenceTimer;
   Timer? _sharedLocationsTimer;
   final Map<VehicleStatus, BitmapDescriptor> _vehicleMarkers = {};
   Brightness? _markerBrightness;
@@ -67,6 +68,9 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
     // Start watching vehicle locations
     context.read<MapBloc>().add(const StartWatchingLocations());
     _loadSharedLocations();
+    _presenceTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (mounted) setState(() {});
+    });
     _sharedLocationsTimer = Timer.periodic(
       const Duration(seconds: 30),
       (_) => _loadSharedLocations(),
@@ -134,6 +138,7 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _presenceTimer?.cancel();
     _sharedLocationsTimer?.cancel();
     _mapController?.dispose();
     super.dispose();

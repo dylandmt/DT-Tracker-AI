@@ -15,9 +15,33 @@ class VehicleLocationModel extends VehicleLocationEntity {
     required super.battery,
     super.hasBattery,
     super.readings,
+    super.lastCommunicationAt,
+    super.positionReceivedAt,
     required super.isOnline,
     required super.lastUpdate,
   });
+
+  static DateTime? _received(Map<dynamic, dynamic> data) {
+    final value = data['receivedAt'];
+    return data['source'] == 'jt808' && value is String
+        ? DateTime.tryParse(value)
+        : null;
+  }
+
+  static DateTime? _contact(Map<dynamic, dynamic> data) {
+    if (data['source'] != 'jt808') return null;
+    DateTime? parse(Object? value) =>
+        value is String ? DateTime.tryParse(value) : null;
+    final received = _received(data);
+    final heartbeat = parse(data['lastHeartbeatAt']);
+    if (received == null ||
+        heartbeat == null ||
+        !heartbeat.isAfter(received) ||
+        heartbeat.isAfter(DateTime.now().add(const Duration(seconds: 5)))) {
+      return received;
+    }
+    return heartbeat;
+  }
 
   static double? _number(Object? value, double max, {bool integral = false}) {
     if (value is! num ||
@@ -68,6 +92,8 @@ class VehicleLocationModel extends VehicleLocationEntity {
       hasBattery:
           _number(trackerLiveData['battery'], 100, integral: true) != null,
       readings: _readings(trackerLiveData),
+      lastCommunicationAt: _contact(trackerLiveData),
+      positionReceivedAt: _received(trackerLiveData),
       isOnline: trackerLiveData['online'] as bool? ?? false,
       lastUpdate: trackerLiveData['datetime'] != null
           ? DateTime.parse(trackerLiveData['datetime'] as String)
@@ -95,6 +121,8 @@ class VehicleLocationModel extends VehicleLocationEntity {
       hasBattery:
           _number(trackerLiveData['battery'], 100, integral: true) != null,
       readings: _readings(trackerLiveData),
+      lastCommunicationAt: _contact(trackerLiveData),
+      positionReceivedAt: _received(trackerLiveData),
       isOnline: trackerLiveData['online'] as bool? ?? isOnline,
       lastUpdate: trackerLiveData['datetime'] != null
           ? DateTime.parse(trackerLiveData['datetime'] as String)
@@ -117,6 +145,8 @@ class VehicleLocationModel extends VehicleLocationEntity {
       battery: entity.battery,
       hasBattery: entity.hasBattery,
       readings: entity.readings,
+      lastCommunicationAt: entity.lastCommunicationAt,
+      positionReceivedAt: entity.positionReceivedAt,
       isOnline: entity.isOnline,
       lastUpdate: entity.lastUpdate,
     );

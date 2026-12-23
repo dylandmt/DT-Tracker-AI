@@ -552,6 +552,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String get speed => 'Velocidad';
 
   @override
+  String get trackerResting => 'Reposo estimado';
+
+  @override
+  String get trackerDelayed => 'Señal demorada';
+
+  @override
+  String get trackerContact => 'Última comunicación';
+
+  @override
+  String get trackerPosition => 'Última ubicación';
+
+  @override
   String get trackerExternalVolts => 'Alimentación externa';
 
   @override

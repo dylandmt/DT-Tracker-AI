@@ -4,17 +4,18 @@ import '../../domain/entities/tracker_event.dart';
 /// Uses the event type, rather than backend text, for localized event content.
 ({String title, String message}) localizedTrackerEvent(
   AppLocalizations l10n,
-  TrackerEventEntity event,
-) {
+  TrackerEventEntity event, {
+  String? vehicleName,
+}) {
   return switch (event.eventType) {
     TrackerEventType.geofenceEnter => (
       title: l10n.geofenceEnterEventTitle,
       message: event.geofenceName == null
           ? l10n.geofenceEnterEventMessageWithoutGeofence(
-              event.vehicleName ?? event.vehicleId,
+              vehicleName ?? event.vehicleName ?? event.vehicleId,
             )
           : l10n.geofenceEnterEventMessage(
-              event.vehicleName ?? event.vehicleId,
+              vehicleName ?? event.vehicleName ?? event.vehicleId,
               event.geofenceName!,
             ),
     ),
@@ -22,10 +23,10 @@ import '../../domain/entities/tracker_event.dart';
       title: l10n.geofenceExitEventTitle,
       message: event.geofenceName == null
           ? l10n.geofenceExitEventMessageWithoutGeofence(
-              event.vehicleName ?? event.vehicleId,
+              vehicleName ?? event.vehicleName ?? event.vehicleId,
             )
           : l10n.geofenceExitEventMessage(
-              event.vehicleName ?? event.vehicleId,
+              vehicleName ?? event.vehicleName ?? event.vehicleId,
               event.geofenceName!,
             ),
     ),

@@ -473,6 +473,7 @@ Future<void> initializeDependencies() async {
   sl.registerLazySingleton(() => ArchiveEvent(sl()));
   sl.registerFactory(
     () => EventsBloc(
+      watchVehicles: sl(),
       watchEvents: sl(),
       markEventAsRead: sl(),
       archiveEvent: sl(),

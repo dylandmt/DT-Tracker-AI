@@ -7,7 +7,7 @@ abstract class EventRemoteDataSource {
   Stream<List<TrackerEventModel>> watchEvents(String userId);
   Future<void> updateStatus({
     required String userId,
-    required String eventId,
+    required List<String> eventIds,
     required bool isRead,
     required String status,
   });
@@ -34,14 +34,22 @@ class EventRemoteDataSourceImpl implements EventRemoteDataSource {
   @override
   Future<void> updateStatus({
     required String userId,
-    required String eventId,
+    required List<String> eventIds,
     required bool isRead,
     required String status,
   }) async {
     try {
-      await _reference(
-        userId,
-      ).doc(eventId).update({'isRead': isRead, 'status': status});
+      final collection = _reference(userId);
+      for (var offset = 0; offset < eventIds.length; offset += 500) {
+        final batch = firestore.batch();
+        for (final id in eventIds.skip(offset).take(500)) {
+          batch.update(collection.doc(id), {
+            'isRead': isRead,
+            'status': status,
+          });
+        }
+        await batch.commit();
+      }
     } on FirebaseException catch (error) {
       throw ServerException(message: error.message ?? 'Failed to update event');
     } catch (error) {

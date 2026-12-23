@@ -1,4 +1,3 @@
-import '../../../../core/security/revoke_sessions_button.dart';
 import 'package:dt_tracker_ai/core/photos/private_photo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -11,8 +10,6 @@ import '../../../../core/design/dt_components.dart';
 import '../../../../core/design/dt_design_tokens.dart';
 import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/onboarding/onboarding_controller.dart';
-import '../../../../core/security/biometric_access.dart';
-import '../../../../core/security/biometric_access_tile.dart';
 import '../../../../core/theme/theme_controller.dart';
 import '../../../../core/utils/extensions.dart';
 import '../../../../injection_container.dart';
@@ -64,6 +61,14 @@ class SettingsPage extends StatelessWidget {
                     onTap: () => context.push(RouteConstants.profile),
                   ),
                   _SettingsOptionTile(
+                    icon: Icons.devices_outlined,
+                    title: context.l10n.signOutEverywhere,
+                    subtitle: context.l10n.sessionSummary,
+                    onTap: state.isLoading
+                        ? null
+                        : () => context.push(RouteConstants.sessions),
+                  ),
+                  _SettingsOptionTile(
                     icon: Icons.delete_outline,
                     iconColor: context.dtColors.alert,
                     title: context.l10n.deleteAccount,
@@ -106,7 +111,12 @@ class SettingsPage extends StatelessWidget {
                     subtitle: context.l10n.securityPinSettingsDescription,
                     onTap: () => context.push(RouteConstants.securityPin),
                   ),
-                  BiometricAccessTile(access: sl<BiometricAccess>()),
+                  _SettingsOptionTile(
+                    icon: Icons.fingerprint,
+                    title: context.l10n.bioAccess,
+                    subtitle: context.l10n.bioSummary,
+                    onTap: () => context.push(RouteConstants.biometrics),
+                  ),
                   _SettingsOptionTile(
                     icon: Icons.admin_panel_settings_outlined,
                     title: context.l10n.setupPermissions,
@@ -177,7 +187,6 @@ class SettingsPage extends StatelessWidget {
                   ),
                 ],
               ),
-              const RevokeSessionsButton(),
               const SizedBox(height: DTSpacing.xl),
               SizedBox(
                 width: double.infinity,

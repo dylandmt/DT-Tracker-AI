@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../core/constants/route_constants.dart';
+import '../../../../core/photos/private_photo.dart';
 import '../../../../core/utils/extensions.dart';
-import '../../../../l10n/app_localizations.dart';
+import '../../../vehicles/domain/entities/vehicle.dart';
 import '../../domain/entities/tracker_event.dart';
 import '../bloc/events_bloc.dart';
 import '../utils/localized_tracker_event.dart';
@@ -15,6 +18,9 @@ class EventsPage extends StatefulWidget {
 }
 
 class _EventsPageState extends State<EventsPage> {
+  final _search = TextEditingController();
+  DateTime? _date;
+
   @override
   void initState() {
     super.initState();
@@ -22,81 +28,327 @@ class _EventsPageState extends State<EventsPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(AppLocalizations.of(context)!.events)),
-    body: BlocConsumer<EventsBloc, EventsState>(
-      listener: (context, state) {
-        if (state.errorMessage != null) {
-          context.showErrorSnackBar(state.errorMessage!);
-        }
-      },
-      builder: (context, state) {
-        if (state.isLoading && state.events.isEmpty) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        return RefreshIndicator(
-          onRefresh: () async => context.read<EventsBloc>().add(
-            const EventsSubscriptionRequested(),
-          ),
-          child: state.events.isEmpty
-              ? ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final date = await showDatePicker(
+      context: context,
+      initialDate: _date ?? now,
+      firstDate: DateTime(1970),
+      lastDate: now,
+    );
+    if (mounted && date != null) setState(() => _date = date);
+  }
+
+  void _clear() {
+    _search.clear();
+    setState(() => _date = null);
+  }
+
+  Future<void> _refresh() async {
+    final bloc = context.read<EventsBloc>();
+    bloc.add(const EventsSubscriptionRequested());
+    await bloc.stream.where((state) => !state.isLoading).take(1).drain<void>();
+  }
+
+  @override
+  Widget build(BuildContext context) => BlocConsumer<EventsBloc, EventsState>(
+    listenWhen: (previous, next) => !previous.updateFailed && next.updateFailed,
+    listener: (context, state) =>
+        context.showErrorSnackBar(context.l10n.eventUpdateError),
+    builder: (context, state) {
+      final l = context.l10n;
+      final query = _search.text.trim().toLowerCase();
+      final active = query.isNotEmpty || _date != null;
+      String name(TrackerEventEntity event) =>
+          state.vehicles[event.vehicleId]?.name ??
+          event.vehicleName ??
+          l.vehicle;
+      final items = state.events
+          .where(
+            (item) =>
+                name(item).toLowerCase().contains(query) &&
+                (_date == null ||
+                    DateUtils.isSameDay(item.occurredAt.toLocal(), _date)),
+          )
+          .toList();
+      final unread = [
+        for (final item in items)
+          if (!item.isRead) item.id,
+      ];
+      return Scaffold(
+        appBar: AppBar(
+          title: Text(l.events),
+          actions: [
+            if (unread.isNotEmpty)
+              IconButton(
+                tooltip: l.markEventsRead,
+                onPressed: () =>
+                    context.read<EventsBloc>().add(EventReadRequested(unread)),
+                icon: const Icon(Icons.done_all),
+              ),
+          ],
+        ),
+        body: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+                child: Row(
                   children: [
-                    const SizedBox(height: 180),
-                    Center(
-                      child: Text(
-                        AppLocalizations.of(context)!.noTrackerEvents,
+                    Expanded(
+                      child: TextField(
+                        controller: _search,
+                        onChanged: (_) => setState(() {}),
+                        textInputAction: TextInputAction.search,
+                        decoration: InputDecoration(
+                          prefixIcon: const Icon(Icons.search),
+                          hintText: l.searchVehicles,
+                          isDense: true,
+                          suffixIcon: _search.text.isEmpty
+                              ? null
+                              : IconButton(
+                                  tooltip: MaterialLocalizations.of(
+                                    context,
+                                  ).deleteButtonTooltip,
+                                  onPressed: () => setState(_search.clear),
+                                  icon: const Icon(Icons.close),
+                                ),
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 8),
+                    IconButton.filledTonal(
+                      tooltip: l.eventDate,
+                      onPressed: _pickDate,
+                      icon: const Icon(Icons.calendar_month_outlined),
+                    ),
                   ],
-                )
-              : ListView.separated(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: state.events.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
-                  itemBuilder: (context, index) =>
-                      _EventTile(event: state.events[index]),
                 ),
-        );
-      },
-    ),
+              ),
+              if (active)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Wrap(
+                    spacing: 12,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (_date != null)
+                        InputChip(
+                          label: Text(
+                            MaterialLocalizations.of(
+                              context,
+                            ).formatShortDate(_date!),
+                          ),
+                          onPressed: _pickDate,
+                          onDeleted: () => setState(() => _date = null),
+                        ),
+                      TextButton(
+                        onPressed: _clear,
+                        child: Text(l.clearEventFilters),
+                      ),
+                    ],
+                  ),
+                ),
+              if (state.loadFailed)
+                ListTile(
+                  title: Text(l.eventsError),
+                  trailing: TextButton(
+                    onPressed: _refresh,
+                    child: Text(l.retry),
+                  ),
+                ),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: _refresh,
+                  child: CustomScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    slivers: [
+                      if (items.isEmpty)
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: Center(
+                            child: state.isLoading
+                                ? const CircularProgressIndicator()
+                                : state.loadFailed
+                                ? const SizedBox.shrink()
+                                : Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.notifications_none,
+                                        size: 44,
+                                      ),
+                                      const SizedBox(height: 12),
+                                      Text(
+                                        active
+                                            ? l.noMatchingEvents
+                                            : l.noTrackerEvents,
+                                        textAlign: TextAlign.center,
+                                      ),
+                                    ],
+                                  ),
+                          ),
+                        )
+                      else
+                        SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+                          sliver: SliverList.builder(
+                            itemCount: items.length,
+                            itemBuilder: (context, index) {
+                              final event = items[index];
+                              return _EventTile(
+                                key: ValueKey(event.id),
+                                event: event,
+                                name: name(event),
+                                vehicle: state.vehicles[event.vehicleId],
+                              );
+                            },
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
   );
 }
 
 class _EventTile extends StatelessWidget {
   final TrackerEventEntity event;
+  final String name;
+  final VehicleEntity? vehicle;
 
-  const _EventTile({required this.event});
+  const _EventTile({
+    super.key,
+    required this.event,
+    required this.name,
+    required this.vehicle,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final localizedEvent = localizedTrackerEvent(
-      AppLocalizations.of(context)!,
-      event,
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final content = localizedTrackerEvent(l, event, vehicleName: name);
+    final photo = vehicle?.imageUrls.firstOrNull;
+    final location = event.location;
+    final fallback = Icon(
+      Icons.directions_car_outlined,
+      color: colors.onPrimaryContainer,
     );
-    final icon = switch (event.eventType) {
-      TrackerEventType.geofenceEnter => Icons.login,
-      TrackerEventType.geofenceExit => Icons.logout,
-      TrackerEventType.unknown => Icons.notifications_outlined,
-    };
     return Card(
-      child: ListTile(
-        leading: Icon(icon),
-        title: Text(localizedEvent.title),
-        subtitle: Text(
-          '${localizedEvent.message}\n${event.occurredAt.localizedDateTime(context)}',
+      clipBehavior: Clip.antiAlias,
+      color: event.isRead
+          ? null
+          : colors.primaryContainer.withValues(alpha: .35),
+      child: ExpansionTile(
+        key: PageStorageKey(event.id),
+        shape: const Border(),
+        collapsedShape: const Border(),
+        tilePadding: const EdgeInsetsDirectional.only(start: 12, end: 4),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+        expandedAlignment: AlignmentDirectional.centerStart,
+        onExpansionChanged: (open) {
+          if (open && !event.isRead) {
+            context.read<EventsBloc>().add(EventReadRequested([event.id]));
+          }
+        },
+        leading: Badge(
+          isLabelVisible: !event.isRead,
+          backgroundColor: colors.primary,
+          child: ClipOval(
+            child: Container(
+              width: 42,
+              height: 42,
+              color: colors.primaryContainer,
+              child: photo == null
+                  ? fallback
+                  : PrivatePhoto(
+                      imageUrl: photo,
+                      fit: BoxFit.cover,
+                      placeholder: (_, _) => fallback,
+                      errorWidget: (_, _, _) => fallback,
+                    ),
+            ),
+          ),
         ),
-        isThreeLine: true,
+        title: Text(
+          name,
+          semanticsLabel: event.isRead ? name : '$name, ${l.unreadEvent}',
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: event.isRead ? FontWeight.w500 : FontWeight.bold,
+          ),
+        ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              [
+                content.title.isEmpty ? l.events : content.title,
+                ?event.geofenceName,
+              ].join(' · '),
+            ),
+            Text(
+              event.occurredAt.localizedDateTime(context),
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    l.eventDetails,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: colors.primary,
+                    ),
+                  ),
+                ),
+                const Icon(Icons.unfold_more, size: 16),
+              ],
+            ),
+          ],
+        ),
         trailing: IconButton(
-          tooltip: AppLocalizations.of(context)!.archiveEvent,
+          tooltip: l.archiveEvent,
           icon: const Icon(Icons.archive_outlined),
           onPressed: () =>
               context.read<EventsBloc>().add(EventArchiveRequested(event.id)),
         ),
-        onTap: event.isRead
-            ? null
-            : () =>
-                  context.read<EventsBloc>().add(EventReadRequested(event.id)),
+        children: [
+          const Divider(),
+          if (content.message.isNotEmpty) Text(content.message),
+          if (location != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: SelectionArea(
+                child: Text('${location.latitude}, ${location.longitude}'),
+              ),
+            ),
+          if (vehicle != null)
+            TextButton.icon(
+              onPressed: () => context.pushNamed(
+                RouteConstants.vehicleDetailName,
+                pathParameters: {'id': event.vehicleId},
+              ),
+              icon: const Icon(Icons.directions_car_outlined),
+              label: Text(l.vehicleDetails),
+            )
+          else if (location == null && content.message.isEmpty)
+            Text(l.noEventDetails),
+        ],
       ),
     );
   }

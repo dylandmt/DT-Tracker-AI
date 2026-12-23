@@ -22,11 +22,19 @@ class EventsUpdated extends EventsEvent {
 }
 
 class EventReadRequested extends EventsEvent {
-  final String id;
-  const EventReadRequested(this.id);
+  final List<String> ids;
+  const EventReadRequested(this.ids);
 
   @override
-  List<Object?> get props => [id];
+  List<Object?> get props => [ids];
+}
+
+class _VehiclesUpdated extends EventsEvent {
+  final List<VehicleEntity> vehicles;
+  const _VehiclesUpdated(this.vehicles);
+
+  @override
+  List<Object?> get props => [vehicles];
 }
 
 class EventArchiveRequested extends EventsEvent {

@@ -105,6 +105,65 @@ void main() {
     },
   );
 
+  test(
+    'confirms only the reviewed counts and refuses invalid impact',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      final auth = Auth();
+      final account = Account();
+      when(() => auth.currentUser).thenReturn(account);
+      when(() => account.uid).thenReturn('owner');
+      when(() => account.getIdToken()).thenAnswer((_) async => 'synthetic');
+      final api = TrackerBackendDataSource(
+        firebaseAuth: auth,
+        baseUrl: 'http://127.0.0.1:${server.port}',
+      );
+      Object? impact;
+      server.listen((request) async {
+        if (request.method == 'GET') {
+          request.response.write(
+            jsonEncode({
+              'operationId': operation,
+              'name': 'Car',
+              'plateNumber': 'TEST',
+              'geofenceImpact': impact,
+            }),
+          );
+        } else {
+          expect(request.method, 'DELETE');
+          final body = await utf8.decoder.bind(request).join();
+          expect(jsonDecode(body), {
+            'operationId': operation,
+            'geofenceImpact': {'exclusive': 1, 'shared': 2},
+          });
+          request.response.statusCode = 204;
+        }
+        await request.response.close();
+      });
+      Future<DeletionIntent> preview() => api.prepareDeletion(
+        vehicleId: 'car',
+        name: 'Car',
+        plateNumber: 'TEST',
+      );
+      for (final bad in [
+        null,
+        {},
+        {'exclusive': -1, 'shared': 2},
+        {'exclusive': '1', 'shared': 0},
+        {'exclusive': 240, 'shared': 1},
+      ]) {
+        impact = bad;
+        await expectLater(preview(), throwsA(isA<ServerException>()));
+      }
+      impact = {'exclusive': 1, 'shared': 2};
+      final confirmed = await preview();
+      expect(confirmed.exclusive, 1);
+      expect(confirmed.shared, 2);
+      await api.deleteVehicle(vehicleId: 'car', intent: confirmed);
+    },
+  );
+
   test('a pending response cannot confirm deletion', () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => server.close(force: true));

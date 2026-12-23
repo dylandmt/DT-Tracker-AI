@@ -201,7 +201,7 @@ class VehicleRepositoryImpl implements VehicleRepository {
         'VEHICLE_LINKED' =>
           'Desvincula el rastreador antes de eliminar el vehículo.',
         'VEHICLE_GEOFENCE' =>
-          'Retira el vehículo de sus geocercas antes de eliminarlo.',
+          'Revisa las geocercas y confirma de nuevo la eliminación.',
         'VEHICLE_SHARED' =>
           'Deja de compartir la ubicación del vehículo antes de eliminarlo.',
         'STATE_CONFLICT' =>

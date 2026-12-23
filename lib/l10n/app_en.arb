@@ -392,5 +392,30 @@
       "playbackProgress": "{position} / {total}",
        "@playbackProgress": {"placeholders": {"position": {"type": "int"}, "total": {"type": "int"}}},
        "addPhoto": "Add photo",
-       "noPhotosYet": "No photos yet"
+       "noPhotosYet": "No photos yet",
+  "deleteExclusiveZones": "{count, plural, one{1 geofence assigned only to this vehicle will also be deleted.} other{{count} geofences assigned only to this vehicle will also be deleted.}}",
+  "@deleteExclusiveZones": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "keepSharedZones": "{count, plural, one{1 shared geofence will be kept.} other{{count} shared geofences will be kept.}} Only this vehicle will be removed.",
+  "@keepSharedZones": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteWithZones": "{count, plural, one{Delete vehicle and geofence} other{Delete vehicle and geofences}}",
+  "@deleteWithZones": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "geofenceDeletionLimit": "More than 240 geofences are assigned. Contact support to review the assignments."
 }

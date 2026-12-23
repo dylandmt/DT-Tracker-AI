@@ -1,3 +1,4 @@
+import '../../../../core/errors/exceptions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/security/tracker_security_dialogs.dart';
@@ -13,19 +14,23 @@ import '../../../../core/utils/extensions.dart';
 class DeleteVehicleDialog extends StatelessWidget {
   final VehicleEntity vehicle;
 
-  const DeleteVehicleDialog({super.key, required this.vehicle});
+  final DeletionIntent? intent;
+  const DeleteVehicleDialog({super.key, required this.vehicle, this.intent});
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
+    final exclusive = intent?.exclusive ?? 0;
+    final shared = intent?.shared ?? 0;
     return AlertDialog(
+      scrollable: true,
       title: Row(
         children: [
           Icon(Icons.warning_amber_rounded, color: colorScheme.error),
           const SizedBox(width: 12),
-          Text(context.l10n.deleteVehicle),
+          Flexible(child: Text(context.l10n.deleteVehicle)),
         ],
       ),
       content: Column(
@@ -66,6 +71,19 @@ class DeleteVehicleDialog extends StatelessWidget {
               ),
             ),
           ] else ...[
+            if (exclusive > 0) ...[
+              Text(
+                context.l10n.deleteExclusiveZones(exclusive),
+                style: textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (shared > 0) ...[
+              Text(context.l10n.keepSharedZones(shared)),
+              const SizedBox(height: 12),
+            ],
             Text(
               context.l10n.cannotUndo,
               style: textTheme.bodyMedium?.copyWith(
@@ -89,7 +107,11 @@ class DeleteVehicleDialog extends StatelessWidget {
               backgroundColor: colorScheme.error,
               foregroundColor: colorScheme.onError,
             ),
-            child: Text(context.l10n.delete),
+            child: Text(
+              exclusive > 0
+                  ? context.l10n.deleteWithZones(exclusive)
+                  : context.l10n.delete,
+            ),
           ),
       ],
     );
@@ -99,11 +121,12 @@ class DeleteVehicleDialog extends StatelessWidget {
 /// Show delete vehicle confirmation dialog
 Future<bool?> showDeleteVehicleDialog(
   BuildContext context,
-  VehicleEntity vehicle,
-) {
+  VehicleEntity vehicle, {
+  DeletionIntent? intent,
+}) {
   return showDialog<bool>(
     context: context,
-    builder: (context) => DeleteVehicleDialog(vehicle: vehicle),
+    builder: (context) => DeleteVehicleDialog(vehicle: vehicle, intent: intent),
   );
 }
 
@@ -122,16 +145,22 @@ Future<void> confirmVehicleDeletion(
       name: vehicle.name,
       plateNumber: vehicle.plateNumber,
     );
-  } catch (_) {
+  } catch (error) {
     if (context.mounted) {
       context.showErrorSnackBar(
-        'No se pudo verificar el vehículo. Actualiza la lista antes de eliminarlo.',
+        error is ServerException && error.errorCode == 'GEOFENCE_LIMIT'
+            ? context.l10n.geofenceDeletionLimit
+            : 'No se pudo verificar el vehículo. Actualiza la lista antes de eliminarlo.',
       );
     }
     return;
   }
   if (!context.mounted) return;
-  final confirmed = await showDeleteVehicleDialog(context, vehicle);
+  final confirmed = await showDeleteVehicleDialog(
+    context,
+    vehicle,
+    intent: intent,
+  );
   if (confirmed != true || !context.mounted) return;
   final authorization = await authorizeTrackerUnlink(
     context,

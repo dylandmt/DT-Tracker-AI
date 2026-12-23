@@ -1833,4 +1833,42 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get noPhotosYet => 'Aun no hay fotos';
+
+  @override
+  String deleteExclusiveZones(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'También se eliminarán $count geocercas exclusivas de este vehículo.',
+      one: 'También se eliminará 1 geocerca exclusiva de este vehículo.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String keepSharedZones(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Se conservarán $count geocercas compartidas.',
+      one: 'Se conservará 1 geocerca compartida.',
+    );
+    return '$_temp0 Solo se retirará este vehículo.';
+  }
+
+  @override
+  String deleteWithZones(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Eliminar vehículo y geocercas',
+      one: 'Eliminar vehículo y geocerca',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get geofenceDeletionLimit =>
+      'Hay más de 240 geocercas asociadas. Contacta con soporte para revisar las asociaciones.';
 }

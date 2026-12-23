@@ -385,5 +385,30 @@
       "playbackProgress": "{position} / {total}",
        "@playbackProgress": {"placeholders": {"position": {"type": "int"}, "total": {"type": "int"}}},
        "addPhoto": "Agregar foto",
-       "noPhotosYet": "Aun no hay fotos"
+       "noPhotosYet": "Aun no hay fotos",
+  "deleteExclusiveZones": "{count, plural, one{También se eliminará 1 geocerca exclusiva de este vehículo.} other{También se eliminarán {count} geocercas exclusivas de este vehículo.}}",
+  "@deleteExclusiveZones": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "keepSharedZones": "{count, plural, one{Se conservará 1 geocerca compartida.} other{Se conservarán {count} geocercas compartidas.}} Solo se retirará este vehículo.",
+  "@keepSharedZones": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteWithZones": "{count, plural, one{Eliminar vehículo y geocerca} other{Eliminar vehículo y geocercas}}",
+  "@deleteWithZones": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "geofenceDeletionLimit": "Hay más de 240 geocercas asociadas. Contacta con soporte para revisar las asociaciones."
 }

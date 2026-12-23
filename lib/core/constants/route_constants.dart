@@ -42,6 +42,8 @@ class RouteConstants {
   // Settings Routes
   static const String settings = '/settings';
   static const String profile = '/home/settings/profile';
+  static const String sessions = '/home/settings/sessions';
+  static const String biometrics = '/home/settings/biometrics';
   static const String securityPin = '/home/settings/security-pin';
   static const String alertsSettings = '/home/settings/alerts';
   static const String deleteAccount = '/home/settings/delete-account';

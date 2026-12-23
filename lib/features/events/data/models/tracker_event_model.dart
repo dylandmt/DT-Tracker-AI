@@ -23,6 +23,8 @@ class TrackerEventModel extends TrackerEventEntity {
   ) {
     final data = document.data()!;
     final location = data['location'];
+    final latitude = location is Map ? location['latitude'] : null;
+    final longitude = location is Map ? location['longitude'] : null;
     final eventData = data['data'];
     return TrackerEventModel(
       id: document.id,
@@ -33,14 +35,14 @@ class TrackerEventModel extends TrackerEventEntity {
       vehicleName: _stringValue(data, eventData, 'vehicleName'),
       trackerId: data['trackerId'] as String? ?? '',
       geofenceName: _stringValue(data, eventData, 'geofenceName'),
-      title: data['title'] as String? ?? 'Tracker event',
+      title: data['title'] as String? ?? '',
       message: data['message'] as String? ?? '',
       occurredAt:
           (data['occurredAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
-      location: location is Map<String, dynamic>
+      location: latitude is num && longitude is num
           ? EventLocation(
-              latitude: (location['latitude'] as num).toDouble(),
-              longitude: (location['longitude'] as num).toDouble(),
+              latitude: latitude.toDouble(),
+              longitude: longitude.toDouble(),
             )
           : null,
     );

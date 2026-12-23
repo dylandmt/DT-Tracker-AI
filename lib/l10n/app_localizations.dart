@@ -104,6 +104,96 @@ abstract class AppLocalizations {
   /// **'DT Tracker'**
   String get appTitle;
 
+  /// No description provided for @signOutEverywhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out on all devices'**
+  String get signOutEverywhere;
+
+  /// No description provided for @sessionSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'End all sessions, including this one.'**
+  String get sessionSummary;
+
+  /// No description provided for @sessionInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this option if you lost a device or suspect someone else is using your account. After you confirm your identity, you’ll need to sign in again on every device, including this one. Your account and vehicles will be kept.'**
+  String get sessionInfo;
+
+  /// No description provided for @sessionError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not confirm sign-out. Try again.'**
+  String get sessionError;
+
+  /// No description provided for @bioSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage biometric sign-in and unlock on this device.'**
+  String get bioSummary;
+
+  /// No description provided for @bioInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'This setting applies only to this device. You can turn it off here at any time and continue signing in with your usual method.'**
+  String get bioInfo;
+
+  /// No description provided for @markEventsRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all as read'**
+  String get markEventsRead;
+
+  /// No description provided for @eventDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by date'**
+  String get eventDate;
+
+  /// No description provided for @clearEventFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get clearEventFilters;
+
+  /// No description provided for @noMatchingEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'No events match these filters'**
+  String get noMatchingEvents;
+
+  /// No description provided for @eventDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'View details'**
+  String get eventDetails;
+
+  /// No description provided for @noEventDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'No additional details'**
+  String get noEventDetails;
+
+  /// No description provided for @unreadEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Unread'**
+  String get unreadEvent;
+
+  /// No description provided for @eventsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load events. Try again.'**
+  String get eventsError;
+
+  /// No description provided for @eventUpdateError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update events. Try again.'**
+  String get eventUpdateError;
+
   /// No description provided for @bioAccess.
   ///
   /// In en, this message translates to:

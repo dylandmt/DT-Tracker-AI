@@ -12,6 +12,57 @@ class AppLocalizationsEs extends AppLocalizations {
   String get appTitle => 'DT Tracker';
 
   @override
+  String get signOutEverywhere => 'Cerrar sesión en todos los dispositivos';
+
+  @override
+  String get sessionSummary => 'Cierra todas las sesiones, incluida esta.';
+
+  @override
+  String get sessionInfo =>
+      'Usa esta opción si perdiste un dispositivo o sospechas que alguien más usa tu cuenta. Tras confirmar tu identidad, tendrás que volver a iniciar sesión en todos los dispositivos, incluido este. Tu cuenta y tus vehículos se conservarán.';
+
+  @override
+  String get sessionError =>
+      'No se pudo confirmar el cierre. Vuelve a intentarlo.';
+
+  @override
+  String get bioSummary =>
+      'Gestiona el inicio de sesión y el desbloqueo biométrico en este dispositivo.';
+
+  @override
+  String get bioInfo =>
+      'Este ajuste solo se aplica a este dispositivo. Puedes desactivarlo aquí en cualquier momento y seguir usando tu método de inicio de sesión habitual.';
+
+  @override
+  String get markEventsRead => 'Marcar todos como leídos';
+
+  @override
+  String get eventDate => 'Filtrar por fecha';
+
+  @override
+  String get clearEventFilters => 'Quitar filtros';
+
+  @override
+  String get noMatchingEvents => 'No hay eventos con estos filtros';
+
+  @override
+  String get eventDetails => 'Ver detalles';
+
+  @override
+  String get noEventDetails => 'Sin información adicional';
+
+  @override
+  String get unreadEvent => 'Sin leer';
+
+  @override
+  String get eventsError =>
+      'No se pudieron cargar los eventos. Vuelve a intentarlo.';
+
+  @override
+  String get eventUpdateError =>
+      'No se pudieron actualizar los eventos. Vuelve a intentarlo.';
+
+  @override
   String get bioAccess => 'Acceso biométrico';
 
   @override

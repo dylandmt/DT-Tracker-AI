@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../injection_container.dart';
+import '../utils/extensions.dart';
 import 'recent_auth.dart';
 import 'tracker_security_service.dart';
 
@@ -16,7 +17,6 @@ class _RevokeSessionsButtonState extends State<RevokeSessionsButton> {
     final auth = sl<FirebaseAuth>();
     final uid = auth.currentUser?.uid;
     if (uid == null || busy) return;
-    final en = Localizations.localeOf(context).languageCode != 'es';
     setState(() => busy = true);
     try {
       if (!await ensureRecentAuth(context, force: true) ||
@@ -28,15 +28,9 @@ class _RevokeSessionsButtonState extends State<RevokeSessionsButton> {
       if (auth.currentUser?.uid == uid) await auth.signOut();
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              en
-                  ? 'Could not confirm sign-out. Try again.'
-                  : 'No se pudo confirmar el cierre. Vuelve a intentarlo.',
-            ),
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(context.l10n.sessionError)));
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -45,17 +39,15 @@ class _RevokeSessionsButtonState extends State<RevokeSessionsButton> {
 
   @override
   Widget build(BuildContext context) {
-    final en = Localizations.localeOf(context).languageCode != 'es';
-    return ListTile(
-      leading: const Icon(Icons.devices),
-      title: Text(en ? 'Sign out on all devices' : 'Cerrar todas las sesiones'),
-      subtitle: Text(
-        en
-            ? 'Includes this device. You will need to sign in again.'
-            : 'Incluye este dispositivo. Deberás volver a iniciar sesión.',
-      ),
-      enabled: !busy,
-      onTap: busy ? null : _revoke,
+    return FilledButton.icon(
+      onPressed: busy ? null : _revoke,
+      icon: busy
+          ? const SizedBox.square(
+              dimension: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.logout),
+      label: Text(context.l10n.signOutEverywhere),
     );
   }
 }

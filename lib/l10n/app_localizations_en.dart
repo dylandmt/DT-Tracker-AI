@@ -12,6 +12,54 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'DT Tracker';
 
   @override
+  String get signOutEverywhere => 'Sign out on all devices';
+
+  @override
+  String get sessionSummary => 'End all sessions, including this one.';
+
+  @override
+  String get sessionInfo =>
+      'Use this option if you lost a device or suspect someone else is using your account. After you confirm your identity, you’ll need to sign in again on every device, including this one. Your account and vehicles will be kept.';
+
+  @override
+  String get sessionError => 'Could not confirm sign-out. Try again.';
+
+  @override
+  String get bioSummary =>
+      'Manage biometric sign-in and unlock on this device.';
+
+  @override
+  String get bioInfo =>
+      'This setting applies only to this device. You can turn it off here at any time and continue signing in with your usual method.';
+
+  @override
+  String get markEventsRead => 'Mark all as read';
+
+  @override
+  String get eventDate => 'Filter by date';
+
+  @override
+  String get clearEventFilters => 'Clear filters';
+
+  @override
+  String get noMatchingEvents => 'No events match these filters';
+
+  @override
+  String get eventDetails => 'View details';
+
+  @override
+  String get noEventDetails => 'No additional details';
+
+  @override
+  String get unreadEvent => 'Unread';
+
+  @override
+  String get eventsError => 'Could not load events. Try again.';
+
+  @override
+  String get eventUpdateError => 'Could not update events. Try again.';
+
+  @override
   String get bioAccess => 'Biometric access';
 
   @override

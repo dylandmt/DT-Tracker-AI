@@ -3,24 +3,38 @@ part of 'events_bloc.dart';
 class EventsState extends Equatable {
   final bool isLoading;
   final List<TrackerEventEntity> events;
-  final String? errorMessage;
+  final Map<String, VehicleEntity> vehicles;
+  final bool loadFailed;
+  final bool updateFailed;
 
   const EventsState({
     this.isLoading = false,
     this.events = const [],
-    this.errorMessage,
+    this.vehicles = const {},
+    this.loadFailed = false,
+    this.updateFailed = false,
   });
 
   EventsState copyWith({
     bool? isLoading,
     List<TrackerEventEntity>? events,
-    String? errorMessage,
+    Map<String, VehicleEntity>? vehicles,
+    bool? loadFailed,
+    bool updateFailed = false,
   }) => EventsState(
     isLoading: isLoading ?? this.isLoading,
     events: events ?? this.events,
-    errorMessage: errorMessage,
+    vehicles: vehicles ?? this.vehicles,
+    loadFailed: loadFailed ?? this.loadFailed,
+    updateFailed: updateFailed,
   );
 
   @override
-  List<Object?> get props => [isLoading, events, errorMessage];
+  List<Object?> get props => [
+    isLoading,
+    events,
+    vehicles,
+    loadFailed,
+    updateFailed,
+  ];
 }

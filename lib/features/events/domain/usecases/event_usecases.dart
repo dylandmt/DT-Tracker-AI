@@ -14,13 +14,13 @@ class WatchEvents implements StreamUseCase<List<TrackerEventEntity>, NoParams> {
       repository.watchEvents();
 }
 
-class MarkEventAsRead implements UseCase<void, IdParams> {
+class MarkEventAsRead implements UseCase<void, List<String>> {
   final EventRepository repository;
   MarkEventAsRead(this.repository);
 
   @override
-  Future<Either<Failure, void>> call(IdParams params) =>
-      repository.markAsRead(params.id);
+  Future<Either<Failure, void>> call(List<String> ids) =>
+      repository.markAsRead(ids);
 }
 
 class ArchiveEvent implements UseCase<void, IdParams> {

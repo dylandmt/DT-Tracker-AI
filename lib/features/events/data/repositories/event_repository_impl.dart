@@ -32,27 +32,22 @@ class EventRepositoryImpl implements EventRepository {
     try {
       return dataSource
           .watchEvents(_userId)
-          .map((events) => Right<Failure, List<TrackerEventEntity>>(events))
-          .handleError(
-            (Object error) => Left<Failure, List<TrackerEventEntity>>(
-              ServerFailure(message: error.toString()),
-            ),
-          );
+          .map((events) => Right<Failure, List<TrackerEventEntity>>(events));
     } on AuthException catch (error) {
       return Stream.value(Left(AuthFailure(message: error.message)));
     }
   }
 
   @override
-  Future<Either<Failure, void>> markAsRead(String eventId) =>
-      _update(eventId: eventId, isRead: true, status: 'read');
+  Future<Either<Failure, void>> markAsRead(List<String> eventIds) =>
+      _update(eventIds: eventIds, isRead: true, status: 'read');
 
   @override
   Future<Either<Failure, void>> archive(String eventId) =>
-      _update(eventId: eventId, isRead: true, status: 'archived');
+      _update(eventIds: [eventId], isRead: true, status: 'archived');
 
   Future<Either<Failure, void>> _update({
-    required String eventId,
+    required List<String> eventIds,
     required bool isRead,
     required String status,
   }) async {
@@ -60,7 +55,7 @@ class EventRepositoryImpl implements EventRepository {
     try {
       await dataSource.updateStatus(
         userId: _userId,
-        eventId: eventId,
+        eventIds: eventIds,
         isRead: isRead,
         status: status,
       );

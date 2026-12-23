@@ -22,6 +22,7 @@ import '../../features/geofences/presentation/pages/geofences_page.dart';
 import '../../features/events/presentation/bloc/events_bloc.dart';
 import '../../features/events/presentation/pages/events_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
+import '../../features/settings/presentation/pages/access_settings_page.dart';
 import '../../features/settings/presentation/pages/profile_page.dart';
 import '../../features/settings/presentation/pages/alerts_settings_page.dart';
 import '../../features/settings/presentation/pages/delete_account_page.dart';
@@ -335,6 +336,14 @@ class AppRouter {
                 path: 'profile',
                 name: RouteConstants.profileName,
                 builder: (context, state) => const ProfilePage(),
+              ),
+              GoRoute(
+                path: 'sessions',
+                builder: (_, _) => const AccessSettingsPage.sessions(),
+              ),
+              GoRoute(
+                path: 'biometrics',
+                builder: (_, _) => const AccessSettingsPage.biometrics(),
               ),
               GoRoute(
                 path: 'security-pin',

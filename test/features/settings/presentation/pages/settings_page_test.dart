@@ -27,6 +27,7 @@ import 'package:dt_tracker_ai/features/auth/domain/usecases/update_user_settings
 import 'package:dt_tracker_ai/features/auth/domain/usecases/upload_profile_image.dart';
 import 'package:dt_tracker_ai/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dt_tracker_ai/features/settings/presentation/pages/settings_page.dart';
+import 'package:dt_tracker_ai/features/settings/presentation/pages/access_settings_page.dart';
 import 'package:dt_tracker_ai/features/settings/presentation/pages/delete_account_page.dart';
 import 'package:dt_tracker_ai/injection_container.dart';
 import 'package:dt_tracker_ai/l10n/app_localizations.dart';
@@ -129,6 +130,14 @@ void main() {
       initialLocation: '/settings',
       routes: [
         GoRoute(
+          path: '/home/settings/biometrics',
+          builder: (_, _) => const AccessSettingsPage.biometrics(),
+        ),
+        GoRoute(
+          path: '/home/settings/sessions',
+          builder: (_, _) => const AccessSettingsPage.sessions(),
+        ),
+        GoRoute(
           path: '/home/settings/delete-account',
           builder: (_, _) => BlocProvider<AuthBloc>.value(
             value: bloc,
@@ -174,11 +183,38 @@ void main() {
     final access = sl<BiometricAccess>();
     when(() => access.setEnabled(true, any())).thenAnswer((_) async => true);
     await pumpSettings(tester, AuthState.authenticated(user));
-    await tester.scrollUntilVisible(find.byType(SwitchListTile), 250);
+    expect(find.byType(SwitchListTile), findsNothing);
+    await tester.scrollUntilVisible(find.text('Biometric access'), 250);
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Biometric access'));
+    await tester.pumpAndSettle();
+    verifyNever(() => access.setEnabled(true, any()));
+    expect(find.byType(SwitchListTile), findsOneWidget);
     await tester.tap(find.text('Face ID'));
     await tester.pump();
     verify(() => access.setEnabled(true, any())).called(1);
+  });
+
+  testWidgets('account opens a separate explanation before sign-out', (
+    tester,
+  ) async {
+    await pumpSettings(tester, AuthState.authenticated(user));
+    final option = find.text('Sign out on all devices');
+    expect(
+      tester.getTopLeft(option).dy,
+      lessThan(tester.getTopLeft(deleteAccountTile()).dy),
+    );
+    await tester.tap(option);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('lost a device'), findsOneWidget);
+    expect(
+      find.widgetWithText(FilledButton, 'Sign out on all devices'),
+      findsOneWidget,
+    );
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsPage), findsOneWidget);
+    expect(bloc.events, isEmpty);
   });
 
   testWidgets('shows account deletion for an authenticated user', (

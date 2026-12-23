@@ -149,6 +149,8 @@ class ImageCompressorImpl implements ImageCompressor {
 
     return await FlutterImageCompress.compressWithFile(
       filePath,
+      format: CompressFormat.jpeg,
+      keepExif: false,
       quality: quality,
       minWidth: maxWidth,
       minHeight: maxHeight,

@@ -410,5 +410,17 @@
       }
     }
   },
-  "geofenceDeletionLimit": "Hay más de 240 geocercas asociadas. Contacta con soporte para revisar las asociaciones."
+  "geofenceDeletionLimit": "Hay más de 240 geocercas asociadas. Contacta con soporte para revisar las asociaciones.",
+  "accessoryTitle": "Relevador de inmovilización",
+  "accessoryVerified": "Instalado y verificado",
+  "accessoryPending": "Instalación pendiente",
+  "accessoryReview": "Se requiere una nueva verificación",
+  "accessoryRemoved": "Relevador retirado",
+  "accessoryInactive": "Sin suscripción vigente.",
+  "accessoryUpgrade": "Se requiere Protect o Total.",
+  "accessoryInstall": "Contacta a soporte para verificar la instalación.",
+  "accessoryQualified": "Plan e instalación verificados.",
+  "accessoryDisabled": "La inmovilización está deshabilitada.",
+  "accessoryRetry": "Actualizar complemento",
+  "accessoryError": "No se pudo verificar el complemento."
 }

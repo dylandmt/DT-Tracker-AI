@@ -3343,6 +3343,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More than 240 geofences are assigned. Contact support to review the assignments.'**
   String get geofenceDeletionLimit;
+
+  /// No description provided for @accessoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Immobilizer relay'**
+  String get accessoryTitle;
+
+  /// No description provided for @accessoryVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed and verified'**
+  String get accessoryVerified;
+
+  /// No description provided for @accessoryPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Installation pending'**
+  String get accessoryPending;
+
+  /// No description provided for @accessoryReview.
+  ///
+  /// In en, this message translates to:
+  /// **'New verification required'**
+  String get accessoryReview;
+
+  /// No description provided for @accessoryRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay removed'**
+  String get accessoryRemoved;
+
+  /// No description provided for @accessoryInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'No active subscription.'**
+  String get accessoryInactive;
+
+  /// No description provided for @accessoryUpgrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Requires Protect or Total.'**
+  String get accessoryUpgrade;
+
+  /// No description provided for @accessoryInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact support to verify installation.'**
+  String get accessoryInstall;
+
+  /// No description provided for @accessoryQualified.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan and installation verified.'**
+  String get accessoryQualified;
+
+  /// No description provided for @accessoryDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Immobilization is disabled.'**
+  String get accessoryDisabled;
+
+  /// No description provided for @accessoryRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh accessory'**
+  String get accessoryRetry;
+
+  /// No description provided for @accessoryError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not verify accessory.'**
+  String get accessoryError;
 }
 
 class _AppLocalizationsDelegate

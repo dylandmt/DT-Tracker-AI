@@ -23,6 +23,8 @@ import '../bloc/vehicles_bloc.dart';
 import '../widgets/delete_vehicle_dialog.dart';
 import '../widgets/tracker_status_card.dart';
 import '../widgets/relay_control_card.dart';
+import '../widgets/relay_accessory_card.dart';
+import '../../data/datasources/tracker_backend_datasource.dart';
 import '../widgets/vehicle_photo_gallery.dart';
 
 /// Page displaying vehicle details
@@ -273,6 +275,23 @@ class _VehicleDetailPageState extends State<VehicleDetailPage> {
                               ),
 
                               if (vehicle.hasTracker &&
+                                  EnvironmentConfig.isDev) ...[
+                                const SizedBox(height: DTSpacing.lg),
+                                RelayAccessoryCard(
+                                  key: ValueKey((
+                                    vehicle.id,
+                                    vehicle.trackerId,
+                                    vehicle.plan,
+                                  )),
+                                  load: () => sl<TrackerBackendDataSource>()
+                                      .getRelayAccessory(vehicle.id),
+                                  legacy:
+                                      vehicle.plan == VehiclePlan.protect ||
+                                          vehicle.plan == VehiclePlan.total
+                                      ? RelayControlCard(vehicleId: vehicle.id)
+                                      : const SizedBox.shrink(),
+                                ),
+                              ] else if (vehicle.hasTracker &&
                                   (vehicle.plan == VehiclePlan.protect ||
                                       vehicle.plan == VehiclePlan.total)) ...[
                                 const SizedBox(height: DTSpacing.lg),

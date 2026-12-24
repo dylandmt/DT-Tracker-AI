@@ -4,16 +4,10 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/utils/extensions.dart';
 
-/// This view never sends a device command. Only an explicit legacy response
-/// can mount the pre-existing control for another device family.
+/// Read-only G12L installation status. Unknown profiles stay unavailable.
 class RelayAccessoryCard extends StatefulWidget {
-  const RelayAccessoryCard({
-    super.key,
-    required this.load,
-    required this.legacy,
-  });
+  const RelayAccessoryCard({super.key, required this.load});
   final Future<Map<String, dynamic>> Function() load;
-  final Widget legacy;
 
   @override
   State<RelayAccessoryCard> createState() => _RelayAccessoryCardState();
@@ -78,7 +72,6 @@ class _RelayAccessoryCardState extends State<RelayAccessoryCard>
   @override
   Widget build(BuildContext context) {
     final data = info;
-    if (data?['legacy'] == true && data?.length == 1) return widget.legacy;
     final l = context.l10n;
     final state = switch (data?['installation']) {
       'verified' => l.accessoryVerified,
@@ -97,6 +90,7 @@ class _RelayAccessoryCardState extends State<RelayAccessoryCard>
     final valid =
         data?['model'] == 'G12L' &&
         data?['commandsEnabled'] == false &&
+        data?.containsKey('legacy') == false &&
         state != null &&
         plan != null;
     return Card(

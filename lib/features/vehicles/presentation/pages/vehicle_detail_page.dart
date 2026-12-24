@@ -285,11 +285,6 @@ class _VehicleDetailPageState extends State<VehicleDetailPage> {
                                   )),
                                   load: () => sl<TrackerBackendDataSource>()
                                       .getRelayAccessory(vehicle.id),
-                                  legacy:
-                                      vehicle.plan == VehiclePlan.protect ||
-                                          vehicle.plan == VehiclePlan.total
-                                      ? RelayControlCard(vehicleId: vehicle.id)
-                                      : const SizedBox.shrink(),
                                 ),
                               ] else if (vehicle.hasTracker &&
                                   (vehicle.plan == VehiclePlan.protect ||

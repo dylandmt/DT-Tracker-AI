@@ -1871,4 +1871,41 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get geofenceDeletionLimit =>
       'Hay más de 240 geocercas asociadas. Contacta con soporte para revisar las asociaciones.';
+
+  @override
+  String get accessoryTitle => 'Relevador de inmovilización';
+
+  @override
+  String get accessoryVerified => 'Instalado y verificado';
+
+  @override
+  String get accessoryPending => 'Instalación pendiente';
+
+  @override
+  String get accessoryReview => 'Se requiere una nueva verificación';
+
+  @override
+  String get accessoryRemoved => 'Relevador retirado';
+
+  @override
+  String get accessoryInactive => 'Sin suscripción vigente.';
+
+  @override
+  String get accessoryUpgrade => 'Se requiere Protect o Total.';
+
+  @override
+  String get accessoryInstall =>
+      'Contacta a soporte para verificar la instalación.';
+
+  @override
+  String get accessoryQualified => 'Plan e instalación verificados.';
+
+  @override
+  String get accessoryDisabled => 'La inmovilización está deshabilitada.';
+
+  @override
+  String get accessoryRetry => 'Actualizar complemento';
+
+  @override
+  String get accessoryError => 'No se pudo verificar el complemento.';
 }

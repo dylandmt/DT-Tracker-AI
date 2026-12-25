@@ -1836,4 +1836,40 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get geofenceDeletionLimit =>
       'More than 240 geofences are assigned. Contact support to review the assignments.';
+
+  @override
+  String get accessoryTitle => 'Immobilizer relay';
+
+  @override
+  String get accessoryVerified => 'Installed and verified';
+
+  @override
+  String get accessoryPending => 'Installation pending';
+
+  @override
+  String get accessoryReview => 'New verification required';
+
+  @override
+  String get accessoryRemoved => 'Relay removed';
+
+  @override
+  String get accessoryInactive => 'No active subscription.';
+
+  @override
+  String get accessoryUpgrade => 'Requires Protect or Total.';
+
+  @override
+  String get accessoryInstall => 'Contact support to verify installation.';
+
+  @override
+  String get accessoryQualified => 'Plan and installation verified.';
+
+  @override
+  String get accessoryDisabled => 'Immobilization is disabled.';
+
+  @override
+  String get accessoryRetry => 'Refresh accessory';
+
+  @override
+  String get accessoryError => 'Could not verify accessory.';
 }

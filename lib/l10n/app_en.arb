@@ -417,5 +417,17 @@
       }
     }
   },
-  "geofenceDeletionLimit": "More than 240 geofences are assigned. Contact support to review the assignments."
+  "geofenceDeletionLimit": "More than 240 geofences are assigned. Contact support to review the assignments.",
+  "accessoryTitle": "Immobilizer relay",
+  "accessoryVerified": "Installed and verified",
+  "accessoryPending": "Installation pending",
+  "accessoryReview": "New verification required",
+  "accessoryRemoved": "Relay removed",
+  "accessoryInactive": "No active subscription.",
+  "accessoryUpgrade": "Requires Protect or Total.",
+  "accessoryInstall": "Contact support to verify installation.",
+  "accessoryQualified": "Plan and installation verified.",
+  "accessoryDisabled": "Immobilization is disabled.",
+  "accessoryRetry": "Refresh accessory",
+  "accessoryError": "Could not verify accessory."
 }

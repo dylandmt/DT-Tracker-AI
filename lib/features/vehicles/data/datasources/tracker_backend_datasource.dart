@@ -258,6 +258,10 @@ class TrackerBackendDataSource {
     );
   }
 
+  Future<Map<String, dynamic>> getRelayAccessory(String vehicleId) => _get(
+    '/vehicles/${Uri.encodeComponent(vehicleId)}/accessories/immobilizerRelay',
+  );
+
   Future<Map<String, dynamic>> getRelayState(String vehicleId) {
     return _get('/vehicles/$vehicleId/relay');
   }

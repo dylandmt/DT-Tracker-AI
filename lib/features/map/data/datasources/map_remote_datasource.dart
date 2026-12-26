@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_firestore/cloud_firestore.dart' hide Query;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 
@@ -395,25 +395,37 @@ class MapRemoteDataSourceImpl implements MapRemoteDataSource {
       final lastDay = DateTime.utc(endUtc.year, endUtc.month, endUtc.day);
       final points = <TripPointModel>[];
 
+      if (startUtc.isAfter(endUtc)) return points;
       while (!day.isAfter(lastDay)) {
-        final snapshot = await _trackerHistoryRef(
-          trackerId,
-        ).child(_historyDayKey(day)).get();
-
-        if (snapshot.exists && snapshot.value is Map) {
-          final data = snapshot.value as Map<dynamic, dynamic>;
-          for (final entry in data.entries) {
-            if (entry.value is Map) {
-              final point = TripPointModel.fromRtdb(entry.value as Map);
-              if (!point.timestamp.isBefore(startDate) &&
-                  !point.timestamp.isAfter(endDate)) {
-                points.add(point);
-              }
-            }
+        final ref = _trackerHistoryRef(trackerId).child(_historyDayKey(day));
+        final next = day.add(const Duration(days: 1));
+        final full =
+            !startUtc.isAfter(day) &&
+            !endUtc.isBefore(next.subtract(const Duration(milliseconds: 1)));
+        // Missing fixMs includes legacy records. Never cache partial days:
+        // delayed uploads may change a window that was already viewed.
+        final queries = full
+            ? <Query>[ref]
+            : <Query>[
+                ref.orderByChild('fixMs').equalTo(null),
+                ref
+                    .orderByChild('fixMs')
+                    .startAt(startUtc.millisecondsSinceEpoch)
+                    .endAt(endUtc.millisecondsSinceEpoch),
+              ];
+        final records = <dynamic, dynamic>{};
+        for (final query in queries) {
+          final data = (await query.get()).value;
+          if (data is Map) records.addAll(data);
+        }
+        for (final value in records.values.whereType<Map>()) {
+          final point = TripPointModel.fromRtdb(value);
+          if (!point.timestamp.isBefore(startUtc) &&
+              !point.timestamp.isAfter(endUtc)) {
+            points.add(point);
           }
         }
-
-        day = day.add(const Duration(days: 1));
+        day = next;
       }
 
       points.sort((a, b) => a.timestamp.compareTo(b.timestamp));

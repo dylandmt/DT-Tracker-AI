@@ -161,6 +161,8 @@
   "speed": "Speed",
   "trackerResting": "Likely resting",
   "trackerDelayed": "Signal delayed",
+  "trackerAuthentication": "Last authentication",
+  "trackerHeartbeat": "Last heartbeat",
   "trackerContact": "Last contact",
   "trackerPosition": "Last location",
   "trackerExternalVolts": "External power",

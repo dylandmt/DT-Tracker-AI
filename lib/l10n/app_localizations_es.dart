@@ -558,6 +558,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get trackerDelayed => 'Señal demorada';
 
   @override
+  String get trackerAuthentication => 'Última autenticación';
+
+  @override
+  String get trackerHeartbeat => 'Último pulso';
+
+  @override
   String get trackerContact => 'Última comunicación';
 
   @override

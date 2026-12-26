@@ -49,6 +49,8 @@ class VehicleLocationEntity extends Equatable {
   final bool hasSpeed;
   final bool hasFixTime;
   final DateTime? lastCommunicationAt;
+  final DateTime? lastAuthenticatedAt;
+  final DateTime? lastHeartbeatAt;
   final DateTime? positionReceivedAt;
 
   bool get showLiveSpeed =>
@@ -73,7 +75,8 @@ class VehicleLocationEntity extends Equatable {
     if (!hasSpeed || !hasFixTime) return TrackerConnection.connected;
     final fixAge = now.difference(lastUpdate).inMilliseconds;
     if (fixAge < -5000 || fixAge >= 90000) {
-      return speed == 0 &&
+      return lastHeartbeatAt == contact &&
+              speed == 0 &&
               positionReceivedAt != null &&
               contact.isAfter(positionReceivedAt!) &&
               contact.isAfter(lastUpdate)
@@ -106,6 +109,8 @@ class VehicleLocationEntity extends Equatable {
     this.readings,
     required bool isOnline,
     this.lastCommunicationAt,
+    this.lastAuthenticatedAt,
+    this.lastHeartbeatAt,
     this.positionReceivedAt,
     required this.lastUpdate,
   }) : _reportedOnline = isOnline;
@@ -161,6 +166,8 @@ class VehicleLocationEntity extends Equatable {
       readings: readings,
       isOnline: isOnline ?? _reportedOnline,
       lastCommunicationAt: lastCommunicationAt,
+      lastAuthenticatedAt: lastAuthenticatedAt,
+      lastHeartbeatAt: lastHeartbeatAt,
       positionReceivedAt: positionReceivedAt,
       lastUpdate: lastUpdate ?? this.lastUpdate,
     );
@@ -184,6 +191,8 @@ class VehicleLocationEntity extends Equatable {
     readings,
     _reportedOnline,
     lastCommunicationAt,
+    lastAuthenticatedAt,
+    lastHeartbeatAt,
     positionReceivedAt,
     lastUpdate,
   ];

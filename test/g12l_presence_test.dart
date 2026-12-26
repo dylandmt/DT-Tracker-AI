@@ -22,6 +22,40 @@ void main() {
         trackerLiveData: data,
       );
 
+  test('DEV253 verified login keeps GPS and heartbeat clocks independent', () {
+    final data = {
+      ...sample,
+      'lastHeartbeatAt': fix.toIso8601String(),
+      'lastAuthenticatedAt': now.toIso8601String(),
+    };
+    for (final v in [
+      read(data),
+      read(sample).updateWithTrackerData(data),
+      VehicleLocationModel.fromEntity(read(data).copyWithLocation()),
+    ]) {
+      expect(v.connectionAt(now), TrackerConnection.connected);
+      expect(v.lastUpdate, fix);
+      expect(v.lastHeartbeatAt, fix);
+      expect(v.lastAuthenticatedAt, now);
+      expect(v.showLiveSpeed, isFalse);
+      expect(
+        v.connectionAt(now.add(const Duration(seconds: 390))),
+        TrackerConnection.offline,
+      );
+    }
+    expect(
+      read({...data, 'lastAuthenticatedAt': 'bad'}).lastCommunicationAt,
+      fix,
+    );
+    expect(
+      read({
+        ...data,
+        'lastAuthenticatedAt': '2099-01-01T00:00:00Z',
+      }).lastCommunicationAt,
+      fix,
+    );
+    expect(read({...data, 'source': 'other'}).lastAuthenticatedAt, isNull);
+  });
   test('DEV179 incomplete speed never implies rest or movement', () {
     for (final invalid in [null, -1, double.nan, '0', double.infinity]) {
       final data = {...sample, 'speed': invalid};

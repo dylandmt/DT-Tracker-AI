@@ -1010,6 +1010,18 @@ abstract class AppLocalizations {
   /// **'Signal delayed'**
   String get trackerDelayed;
 
+  /// No description provided for @trackerAuthentication.
+  ///
+  /// In en, this message translates to:
+  /// **'Last authentication'**
+  String get trackerAuthentication;
+
+  /// No description provided for @trackerHeartbeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Last heartbeat'**
+  String get trackerHeartbeat;
+
   /// No description provided for @trackerContact.
   ///
   /// In en, this message translates to:

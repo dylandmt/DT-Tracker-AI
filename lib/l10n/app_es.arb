@@ -161,6 +161,8 @@
   "speed": "Velocidad",
   "trackerResting": "Reposo estimado",
   "trackerDelayed": "Señal demorada",
+  "trackerAuthentication": "Última autenticación",
+  "trackerHeartbeat": "Último pulso",
   "trackerContact": "Última comunicación",
   "trackerPosition": "Última ubicación",
   "trackerExternalVolts": "Alimentación externa",

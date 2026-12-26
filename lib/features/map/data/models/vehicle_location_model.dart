@@ -18,6 +18,8 @@ class VehicleLocationModel extends VehicleLocationEntity {
     super.hasFixTime,
     super.readings,
     super.lastCommunicationAt,
+    super.lastAuthenticatedAt,
+    super.lastHeartbeatAt,
     super.positionReceivedAt,
     required super.isOnline,
     required super.lastUpdate,
@@ -39,16 +41,25 @@ class VehicleLocationModel extends VehicleLocationEntity {
   static DateTime? _received(Map<dynamic, dynamic> data) =>
       data['source'] == 'jt808' ? _time(data['receivedAt']) : null;
 
-  static DateTime? _contact(Map<dynamic, dynamic> data) {
+  static DateTime? _signal(Map<dynamic, dynamic> data, String key) {
     if (data['source'] != 'jt808') return null;
-    final received = _received(data);
-    final heartbeat = _time(data['lastHeartbeatAt']);
-    if (heartbeat == null ||
-        (received != null && !heartbeat.isAfter(received)) ||
-        heartbeat.isAfter(DateTime.now().add(const Duration(seconds: 5)))) {
-      return received;
+    final value = _time(data[key]);
+    if (value == null ||
+        value.isAfter(DateTime.now().add(const Duration(seconds: 5)))) {
+      return null;
     }
-    return heartbeat;
+    return value;
+  }
+
+  static DateTime? _contact(Map<dynamic, dynamic> data) {
+    var latest = _received(data);
+    for (final key in ['lastHeartbeatAt', 'lastAuthenticatedAt']) {
+      final value = _signal(data, key);
+      if (value != null && (latest == null || value.isAfter(latest))) {
+        latest = value;
+      }
+    }
+    return latest;
   }
 
   static double? _number(Object? value, double max, {bool integral = false}) {
@@ -108,6 +119,8 @@ class VehicleLocationModel extends VehicleLocationEntity {
           _number(trackerLiveData['battery'], 100, integral: true) != null,
       readings: _readings(trackerLiveData),
       lastCommunicationAt: _contact(trackerLiveData),
+      lastAuthenticatedAt: _signal(trackerLiveData, 'lastAuthenticatedAt'),
+      lastHeartbeatAt: _signal(trackerLiveData, 'lastHeartbeatAt'),
       positionReceivedAt: _received(trackerLiveData),
       isOnline: jt ? false : trackerLiveData['online'] as bool? ?? false,
       lastUpdate: jt
@@ -146,6 +159,8 @@ class VehicleLocationModel extends VehicleLocationEntity {
           _number(trackerLiveData['battery'], 100, integral: true) != null,
       readings: _readings(trackerLiveData),
       lastCommunicationAt: _contact(trackerLiveData),
+      lastAuthenticatedAt: _signal(trackerLiveData, 'lastAuthenticatedAt'),
+      lastHeartbeatAt: _signal(trackerLiveData, 'lastHeartbeatAt'),
       positionReceivedAt: _received(trackerLiveData),
       isOnline: jt ? false : trackerLiveData['online'] as bool? ?? isOnline,
       lastUpdate: jt
@@ -174,6 +189,8 @@ class VehicleLocationModel extends VehicleLocationEntity {
       hasFixTime: entity.hasFixTime,
       readings: entity.readings,
       lastCommunicationAt: entity.lastCommunicationAt,
+      lastAuthenticatedAt: entity.lastAuthenticatedAt,
+      lastHeartbeatAt: entity.lastHeartbeatAt,
       positionReceivedAt: entity.positionReceivedAt,
       isOnline: entity.isOnline,
       lastUpdate: entity.lastUpdate,

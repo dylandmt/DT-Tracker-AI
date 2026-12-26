@@ -542,6 +542,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trackerDelayed => 'Signal delayed';
 
   @override
+  String get trackerAuthentication => 'Last authentication';
+
+  @override
+  String get trackerHeartbeat => 'Last heartbeat';
+
+  @override
   String get trackerContact => 'Last contact';
 
   @override

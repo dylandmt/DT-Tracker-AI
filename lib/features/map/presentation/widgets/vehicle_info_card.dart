@@ -309,6 +309,16 @@ class _VehicleInfoCardState extends State<VehicleInfoCard> {
           at.localizedTimeAgo(context),
         ),
         (
+          Icons.verified_user_outlined,
+          l10n.trackerAuthentication,
+          vehicle.lastAuthenticatedAt?.localizedTimeAgo(context) ?? '—',
+        ),
+        (
+          Icons.monitor_heart_outlined,
+          l10n.trackerHeartbeat,
+          vehicle.lastHeartbeatAt?.localizedTimeAgo(context) ?? '—',
+        ),
+        (
           Icons.location_on_outlined,
           l10n.trackerPosition,
           vehicle.hasFixTime

@@ -462,7 +462,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get total => 'Total';
 
   @override
-  String get online => 'En linea';
+  String get online => 'En línea';
 
   @override
   String get moving => 'En movimiento';
@@ -647,7 +647,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get idle => 'Inactivo';
 
   @override
-  String get offline => 'Sin conexion';
+  String get offline => 'Sin conexión';
 
   @override
   String vehicleSummary(int total, int online) {

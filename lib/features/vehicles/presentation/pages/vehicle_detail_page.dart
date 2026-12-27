@@ -23,6 +23,7 @@ import '../bloc/vehicles_bloc.dart';
 import '../widgets/delete_vehicle_dialog.dart';
 import '../../../map/domain/usecases/get_vehicle_location.dart';
 import '../widgets/tracker_status_card.dart';
+import '../widgets/tracker_live_builder.dart';
 import '../widgets/tracker_statistics_card.dart';
 import '../widgets/vehicle_details_card.dart';
 import '../widgets/relay_control_card.dart';
@@ -180,118 +181,123 @@ class _VehicleDetailPageState extends State<VehicleDetailPage> {
                       SliverToBoxAdapter(
                         child: Padding(
                           padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _buildVehicleHeader(context, vehicle),
-                              const SizedBox(height: DTSpacing.lg),
-                              _buildVehicleInfoCard(context, vehicle),
-                              const SizedBox(height: DTSpacing.lg),
-                              // Tracker status card
-                              BlocProvider(
-                                create: (_) => sl<TrackerLinkBloc>(),
-                                child: BlocConsumer<TrackerLinkBloc, TrackerLinkState>(
-                                  listener: (context, trackerState) {
-                                    if (trackerState.isLinked) {
-                                      context.showSuccessSnackBar(
-                                        context.l10n.trackerLinkedSuccessfully,
-                                      );
-                                      // Reload vehicle to get updated tracker info
-                                      context.read<VehicleFormBloc>().add(
-                                        LoadVehicleForEdit(
-                                          vehicleId: widget.vehicleId,
-                                        ),
-                                      );
-                                    }
-                                    if (trackerState.isUnlinked) {
-                                      context.showSuccessSnackBar(
-                                        context
-                                            .l10n
-                                            .trackerUnlinkedSuccessfully,
-                                      );
-                                      _trackerSubscription?.cancel();
-                                      _trackerSubscription = null;
-                                      setState(() => _trackerStatus = null);
-                                      // Reload vehicle
-                                      context.read<VehicleFormBloc>().add(
-                                        LoadVehicleForEdit(
-                                          vehicleId: widget.vehicleId,
-                                        ),
-                                      );
-                                    }
-                                    if (trackerState.hasError &&
-                                        trackerState.errorMessage != null) {
-                                      context.showErrorSnackBar(
-                                        trackerState.errorMessage!,
-                                      );
-                                    }
-                                  },
-                                  builder: (context, trackerState) {
-                                    return TrackerStatusCard(
-                                      vehicle: vehicle,
-                                      trackerStatus: _trackerStatus,
-                                      isLoading: trackerState.isLoading,
-                                      onLinkTracker: () async {
-                                        await context.push(
-                                          '${RouteConstants.vehicleDetail.replaceFirst(':id', vehicle.id)}/link-tracker',
+                          child: TrackerLiveBuilder(
+                            vehicleId: vehicle.id,
+                            trackerId: vehicle.trackerId,
+                            watch: sl<WatchVehicleLocation>(),
+                            builder: (location, connection) => Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _buildVehicleHeader(context, vehicle),
+                                const SizedBox(height: DTSpacing.lg),
+                                _buildVehicleInfoCard(context, vehicle),
+                                const SizedBox(height: DTSpacing.lg),
+                                // Tracker status card
+                                BlocProvider(
+                                  create: (_) => sl<TrackerLinkBloc>(),
+                                  child: BlocConsumer<TrackerLinkBloc, TrackerLinkState>(
+                                    listener: (context, trackerState) {
+                                      if (trackerState.isLinked) {
+                                        context.showSuccessSnackBar(
+                                          context
+                                              .l10n
+                                              .trackerLinkedSuccessfully,
                                         );
-                                        if (!context.mounted) return;
-                                        // Reload and (re)start tracker watcher if linked
+                                        // Reload vehicle to get updated tracker info
                                         context.read<VehicleFormBloc>().add(
                                           LoadVehicleForEdit(
                                             vehicleId: widget.vehicleId,
                                           ),
                                         );
-                                        final refreshed = context
-                                            .read<VehicleFormBloc>()
-                                            .state
-                                            .vehicle;
-                                        if (refreshed?.trackerId != null) {
-                                          _startWatchingTracker(
-                                            refreshed!.trackerId!,
+                                      }
+                                      if (trackerState.isUnlinked) {
+                                        context.showSuccessSnackBar(
+                                          context
+                                              .l10n
+                                              .trackerUnlinkedSuccessfully,
+                                        );
+                                        _trackerSubscription?.cancel();
+                                        _trackerSubscription = null;
+                                        setState(() => _trackerStatus = null);
+                                        // Reload vehicle
+                                        context.read<VehicleFormBloc>().add(
+                                          LoadVehicleForEdit(
+                                            vehicleId: widget.vehicleId,
+                                          ),
+                                        );
+                                      }
+                                      if (trackerState.hasError &&
+                                          trackerState.errorMessage != null) {
+                                        context.showErrorSnackBar(
+                                          trackerState.errorMessage!,
+                                        );
+                                      }
+                                    },
+                                    builder: (context, trackerState) {
+                                      return TrackerStatusCard(
+                                        vehicle: vehicle,
+                                        trackerStatus: _trackerStatus,
+                                        connection: connection,
+                                        isLoading: trackerState.isLoading,
+                                        onLinkTracker: () async {
+                                          await context.push(
+                                            '${RouteConstants.vehicleDetail.replaceFirst(':id', vehicle.id)}/link-tracker',
                                           );
-                                        }
-                                      },
-                                      onUnlinkTracker: () => _showUnlinkDialog(
-                                        context,
-                                        vehicle.id,
-                                      ),
-                                    );
-                                  },
+                                          if (!context.mounted) return;
+                                          // Reload and (re)start tracker watcher if linked
+                                          context.read<VehicleFormBloc>().add(
+                                            LoadVehicleForEdit(
+                                              vehicleId: widget.vehicleId,
+                                            ),
+                                          );
+                                          final refreshed = context
+                                              .read<VehicleFormBloc>()
+                                              .state
+                                              .vehicle;
+                                          if (refreshed?.trackerId != null) {
+                                            _startWatchingTracker(
+                                              refreshed!.trackerId!,
+                                            );
+                                          }
+                                        },
+                                        onUnlinkTracker: () =>
+                                            _showUnlinkDialog(
+                                              context,
+                                              vehicle.id,
+                                            ),
+                                      );
+                                    },
+                                  ),
                                 ),
-                              ),
 
-                              if (vehicle.hasTracker &&
-                                  EnvironmentConfig.isDev) ...[
-                                const SizedBox(height: DTSpacing.lg),
-                                RelayAccessoryCard(
-                                  key: ValueKey((
-                                    vehicle.id,
-                                    vehicle.trackerId,
-                                    vehicle.plan,
-                                  )),
-                                  load: () => sl<TrackerBackendDataSource>()
-                                      .getRelayAccessory(vehicle.id),
-                                ),
-                              ] else if (vehicle.hasTracker &&
-                                  (vehicle.plan == VehiclePlan.protect ||
-                                      vehicle.plan == VehiclePlan.total)) ...[
-                                const SizedBox(height: DTSpacing.lg),
-                                RelayControlCard(vehicleId: vehicle.id),
+                                if (vehicle.hasTracker &&
+                                    EnvironmentConfig.isDev) ...[
+                                  const SizedBox(height: DTSpacing.lg),
+                                  RelayAccessoryCard(
+                                    key: ValueKey((
+                                      vehicle.id,
+                                      vehicle.trackerId,
+                                      vehicle.plan,
+                                    )),
+                                    load: () => sl<TrackerBackendDataSource>()
+                                        .getRelayAccessory(vehicle.id),
+                                  ),
+                                ] else if (vehicle.hasTracker &&
+                                    (vehicle.plan == VehiclePlan.protect ||
+                                        vehicle.plan == VehiclePlan.total)) ...[
+                                  const SizedBox(height: DTSpacing.lg),
+                                  RelayControlCard(vehicleId: vehicle.id),
+                                ],
+                                if (vehicle.hasTracker) ...[
+                                  const SizedBox(height: DTSpacing.lg),
+                                  TrackerStatisticsCard(
+                                    trackerId: vehicle.trackerId!,
+                                    location: location,
+                                    connection: connection,
+                                  ),
+                                ],
                               ],
-                              if (vehicle.hasTracker) ...[
-                                const SizedBox(height: DTSpacing.lg),
-                                TrackerStatisticsCard(
-                                  key: ValueKey((
-                                    vehicle.id,
-                                    vehicle.trackerId,
-                                  )),
-                                  vehicleId: vehicle.id,
-                                  trackerId: vehicle.trackerId!,
-                                  watch: sl<WatchVehicleLocation>(),
-                                ),
-                              ],
-                            ],
+                            ),
                           ),
                         ),
                       ),

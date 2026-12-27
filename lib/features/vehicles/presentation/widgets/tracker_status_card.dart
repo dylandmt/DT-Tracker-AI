@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/design/dt_components.dart';
 import '../../../../core/design/dt_design_tokens.dart';
 import '../../../../core/utils/extensions.dart';
+import '../../../map/domain/entities/vehicle_location.dart';
+import '../../../map/presentation/utils/tracker_status_label.dart';
 import '../../domain/entities/tracker_info.dart';
 import '../../domain/entities/vehicle.dart';
 
@@ -11,6 +13,7 @@ class TrackerStatusCard extends StatelessWidget {
     super.key,
     required this.vehicle,
     this.trackerStatus,
+    this.connection,
     this.isLoading = false,
     this.onLinkTracker,
     this.onUnlinkTracker,
@@ -18,6 +21,7 @@ class TrackerStatusCard extends StatelessWidget {
 
   final VehicleEntity vehicle;
   final TrackerStatusEntity? trackerStatus;
+  final TrackerConnection? connection;
   final bool isLoading;
   final VoidCallback? onLinkTracker;
   final VoidCallback? onUnlinkTracker;
@@ -79,11 +83,25 @@ class TrackerStatusCard extends StatelessWidget {
   );
 
   Widget _linked(BuildContext context) {
-    final status = trackerStatus;
-    final online = status?.online ?? false;
-    final designStatus = online
-        ? DTVehicleStatus.online
-        : DTVehicleStatus.offline;
+    final status = trackerStatus?.imei == vehicle.trackerId
+        ? trackerStatus
+        : null;
+    final state = connection;
+    final designStatus = switch (state) {
+      TrackerConnection.moving => DTVehicleStatus.moving,
+      TrackerConnection.stationary ||
+      TrackerConnection.resting => DTVehicleStatus.idle,
+      TrackerConnection.connected => DTVehicleStatus.online,
+      TrackerConnection.delayed => DTVehicleStatus.alert,
+      TrackerConnection.offline || null => DTVehicleStatus.offline,
+    };
+    final color = switch (designStatus) {
+      DTVehicleStatus.online => context.dtColors.online,
+      DTVehicleStatus.moving => context.dtColors.moving,
+      DTVehicleStatus.idle => context.dtColors.idle,
+      DTVehicleStatus.alert => context.dtColors.alert,
+      DTVehicleStatus.offline => context.dtColors.offline,
+    };
     return DTGlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -95,19 +113,10 @@ class TrackerStatusCard extends StatelessWidget {
                 height: 44,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color:
-                      (online
-                              ? context.dtColors.online
-                              : context.dtColors.offline)
-                          .withValues(alpha: .12),
+                  color: color.withValues(alpha: .12),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  Icons.gps_fixed,
-                  color: online
-                      ? context.dtColors.online
-                      : context.dtColors.offline,
-                ),
+                child: Icon(Icons.gps_fixed, color: color),
               ),
               const SizedBox(width: DTSpacing.sm),
               Expanded(
@@ -134,7 +143,9 @@ class TrackerStatusCard extends StatelessWidget {
               ),
               DTStatusPill(
                 status: designStatus,
-                label: online ? context.l10n.online : context.l10n.offline,
+                label: state == null
+                    ? '—'
+                    : trackerStatusLabel(context.l10n, state),
               ),
             ],
           ),
@@ -156,7 +167,10 @@ class TrackerStatusCard extends StatelessWidget {
                 _metric(
                   context,
                   Icons.speed_outlined,
-                  status.speed.localizedSpeed(context),
+                  state == TrackerConnection.moving ||
+                          state == TrackerConnection.stationary
+                      ? status.speed.localizedSpeed(context)
+                      : '—',
                   context.l10n.speed,
                   Theme.of(context).colorScheme.primary,
                 ),

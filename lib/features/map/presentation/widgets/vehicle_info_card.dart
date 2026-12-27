@@ -170,7 +170,7 @@ class _VehicleInfoCardState extends State<VehicleInfoCard> {
       ),
       DTStatusPill(
         status: _designStatus(widget.vehicle),
-        label: trackerStatusLabel(l10n, widget.vehicle),
+        label: trackerStatusLabel(l10n, widget.vehicle.connection),
       ),
       if (widget.onClose != null)
         IconButton(

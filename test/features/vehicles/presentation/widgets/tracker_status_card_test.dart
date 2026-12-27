@@ -1,4 +1,5 @@
 import 'package:dt_tracker_ai/core/theme/app_theme.dart';
+import 'package:dt_tracker_ai/features/map/domain/entities/vehicle_location.dart';
 import 'package:dt_tracker_ai/features/vehicles/domain/entities/tracker_info.dart';
 import 'package:dt_tracker_ai/features/vehicles/domain/entities/vehicle.dart';
 import 'package:dt_tracker_ai/features/vehicles/presentation/widgets/tracker_status_card.dart';
@@ -38,6 +39,7 @@ void main() {
       subject(
         TrackerStatusCard(
           vehicle: linkedVehicle,
+          connection: TrackerConnection.moving,
           trackerStatus: TrackerStatusEntity(
             imei: linkedVehicle.trackerId!,
             online: true,
@@ -50,7 +52,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Online'), findsOneWidget);
+    expect(find.text('Moving'), findsOneWidget);
     expect(find.text('81%'), findsOneWidget);
     expect(find.textContaining('43.2'), findsOneWidget);
     expect(find.text('Unlink Tracker'), findsOneWidget);

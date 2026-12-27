@@ -7,6 +7,10 @@ import 'package:dt_tracker_ai/features/map/data/datasources/map_remote_datasourc
 import 'package:dt_tracker_ai/features/map/data/models/vehicle_location_model.dart';
 import 'package:dt_tracker_ai/features/map/data/repositories/map_repository_impl.dart';
 import 'package:dt_tracker_ai/features/map/domain/usecases/get_vehicle_location.dart';
+import 'package:dt_tracker_ai/features/vehicles/domain/entities/vehicle.dart';
+import 'package:dt_tracker_ai/features/vehicles/domain/entities/tracker_info.dart';
+import 'package:dt_tracker_ai/features/vehicles/presentation/widgets/tracker_live_builder.dart';
+import 'package:dt_tracker_ai/features/vehicles/presentation/widgets/tracker_status_card.dart';
 import 'package:dt_tracker_ai/features/vehicles/presentation/widgets/tracker_statistics_card.dart';
 import 'package:dt_tracker_ai/features/vehicles/presentation/widgets/vehicle_details_card.dart';
 import 'package:dt_tracker_ai/l10n/app_localizations.dart';
@@ -36,6 +40,23 @@ void main() {
       when(
         () => source.watchVehicleLocation('car'),
       ).thenAnswer((_) => updates.stream);
+      final now = DateTime.now();
+      var current = now;
+      final vehicle = VehicleEntity(
+        id: 'car',
+        name: 'Car',
+        plateNumber: '123',
+        trackerId: '123456789012345',
+        createdAt: now,
+        updatedAt: now,
+      );
+      final status = TrackerStatusEntity(
+        imei: vehicle.trackerId!,
+        battery: 82,
+        online: true,
+        speed: 42,
+        lastUpdate: now,
+      );
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.lightTheme,
@@ -43,31 +64,50 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: SingleChildScrollView(
-              child: TrackerStatisticsCard(
-                vehicleId: 'car',
-                trackerId: '123456789012345',
+              child: TrackerLiveBuilder(
+                vehicleId: vehicle.id,
+                trackerId: vehicle.trackerId,
                 watch: WatchVehicleLocation(repository),
+                now: () => current,
+                builder: (location, connection) => Column(
+                  children: [
+                    TrackerStatusCard(
+                      vehicle: vehicle,
+                      trackerStatus: status,
+                      connection: connection,
+                    ),
+                    TrackerStatisticsCard(
+                      trackerId: vehicle.trackerId!,
+                      location: location,
+                      connection: connection,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
         ),
       );
-      expect(find.text('—'), findsOneWidget);
-      final now = DateTime.now();
-      VehicleLocationModel sample(String id) => VehicleLocationModel(
+      expect(find.text('Online'), findsNothing);
+      VehicleLocationModel sample(
+        String id, {
+        DateTime? heartbeat,
+        double speed = 42,
+      }) => VehicleLocationModel(
         vehicleId: 'car',
         vehicleName: 'Car',
         plateNumber: '123',
         trackerId: id,
         latitude: 0,
         longitude: 0,
-        speed: 42,
+        speed: speed,
         battery: 82,
         isOnline: true,
         lastUpdate: now,
-        lastCommunicationAt: now,
+        lastCommunicationAt: heartbeat ?? now,
         lastAuthenticatedAt: now,
-        lastHeartbeatAt: now,
+        lastHeartbeatAt: heartbeat ?? now,
+        positionReceivedAt: now,
         readings: (
           externalVolts: 12.92,
           satellites: 8,
@@ -108,6 +148,26 @@ void main() {
         );
       }
       expect(find.text('Satellites'), findsNothing);
+      // No new database events: both cards must age out together.
+      expect(find.text('Moving'), findsNWidgets(2));
+      for (final (seconds, label) in [
+        (90, 'Online'),
+        (330, 'Signal delayed'),
+        (390, 'Offline'),
+      ]) {
+        current = now.add(Duration(seconds: seconds));
+        await tester.pump(const Duration(seconds: 15));
+        expect(find.text(label), findsNWidgets(2));
+      }
+      updates.add(sample(vehicle.trackerId!, heartbeat: current, speed: 0));
+      await tester.pumpAndSettle();
+      expect(find.text('Likely resting'), findsNWidgets(2));
+      current = current.add(const Duration(minutes: 7));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(find.text('Offline'), findsNWidgets(2));
+      verify(() => source.watchVehicleLocation('car')).called(1);
       updates.addError(StateError('no live data'));
       await tester.pumpAndSettle();
       expect(find.text('12.92 V'), findsNothing);
@@ -117,7 +177,13 @@ void main() {
       updates.add(sample('different'));
       await tester.pumpAndSettle();
       expect(find.text('12.92 V'), findsNothing);
-      expect(find.text('—'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(DTStatusPill),
+          matching: find.text('—'),
+        ),
+        findsOneWidget,
+      );
       await tester.pumpWidget(const SizedBox());
       expect(updates.hasListener, isFalse);
     },

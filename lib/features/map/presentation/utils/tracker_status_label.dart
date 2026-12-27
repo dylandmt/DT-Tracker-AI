@@ -3,8 +3,8 @@ import '../../domain/entities/vehicle_location.dart';
 
 String trackerStatusLabel(
   AppLocalizations l10n,
-  VehicleLocationEntity vehicle,
-) => switch (vehicle.connection) {
+  TrackerConnection connection,
+) => switch (connection) {
   TrackerConnection.resting => l10n.trackerResting,
   TrackerConnection.delayed => l10n.trackerDelayed,
   TrackerConnection.connected => l10n.online,

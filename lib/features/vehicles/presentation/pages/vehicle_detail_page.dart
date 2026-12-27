@@ -295,6 +295,7 @@ class _VehicleDetailPageState extends State<VehicleDetailPage> {
                                     location: location,
                                     connection: connection,
                                   ),
+                                  const SizedBox(height: DTSpacing.xs),
                                 ],
                               ],
                             ),

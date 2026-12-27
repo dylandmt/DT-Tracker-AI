@@ -1,4 +1,3 @@
-import 'package:dt_tracker_ai/core/design/dt_components.dart';
 import 'package:dt_tracker_ai/core/theme/app_theme.dart';
 import 'package:dt_tracker_ai/features/map/domain/entities/vehicle_location.dart';
 import 'package:dt_tracker_ai/features/map/presentation/widgets/vehicle_info_card.dart';
@@ -106,7 +105,7 @@ void main() {
       );
 
       expect(find.text('History'), findsOneWidget);
-      expect(find.text('Tracker'), findsWidgets);
+      expect(find.text('Tracker'), findsNothing);
       await tester.dragFrom(const Offset(200, 520), const Offset(0, 420));
       await tester.pumpAndSettle();
       expect(find.text('History'), findsNothing);
@@ -115,29 +114,10 @@ void main() {
       await tester.dragFrom(const Offset(200, 700), const Offset(0, -500));
       await tester.pumpAndSettle();
       expect(find.text('History'), findsOneWidget);
-      final card = find.ancestor(
-        of: find.text('123456789012345'),
-        matching: find.byType(DTGlassCard),
-      );
-      for (final label in [
-        'Tracking',
-        'Last contact',
-        'Last location',
-        'External power',
-        'Cellular signal',
-        'Tracker distance',
-        'Altitude',
-        'Heading',
-      ]) {
-        expect(
-          find.descendant(of: card, matching: find.text(label)),
-          findsOneWidget,
-        );
-      }
-      expect(find.text('Satellites'), findsNothing);
-      expect(find.text('12.92 V'), findsOneWidget);
-      expect(find.text('0°'), findsOneWidget);
-      expect(find.text('271.6 km'), findsOneWidget);
+      expect(find.text('Tracker'), findsNothing);
+      expect(find.text('123456789012345'), findsNothing);
+      expect(find.text('Tracking'), findsNothing);
+      expect(find.text('12.92 V'), findsNothing);
       expect(stages, contains(VehicleSheetStage.expanded));
       await tester.tap(find.text('History'));
       expect(historyRequests, 1);

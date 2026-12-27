@@ -152,6 +152,90 @@ abstract class AppLocalizations {
   /// **'Filter by date'**
   String get eventDate;
 
+  /// No description provided for @clearEventResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear results'**
+  String get clearEventResults;
+
+  /// No description provided for @deleteEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete alert'**
+  String get deleteEvent;
+
+  /// No description provided for @deleteEventWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'These alerts will be permanently deleted from your account on all devices. This cannot be undone.'**
+  String get deleteEventWarning;
+
+  /// No description provided for @deleteEventConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete permanently'**
+  String get deleteEventConfirm;
+
+  /// No description provided for @deleteEventFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Some alerts may remain. Close and review the list.'**
+  String get deleteEventFailed;
+
+  /// No description provided for @eventStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get eventStatus;
+
+  /// No description provided for @eventType.
+  ///
+  /// In en, this message translates to:
+  /// **'Event type'**
+  String get eventType;
+
+  /// No description provided for @allEventStatuses.
+  ///
+  /// In en, this message translates to:
+  /// **'All statuses'**
+  String get allEventStatuses;
+
+  /// No description provided for @activeEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get activeEvents;
+
+  /// No description provided for @unreadEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Unread'**
+  String get unreadEvents;
+
+  /// No description provided for @readEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get readEvents;
+
+  /// No description provided for @archivedEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get archivedEvents;
+
+  /// No description provided for @allEventTypes.
+  ///
+  /// In en, this message translates to:
+  /// **'All types'**
+  String get allEventTypes;
+
+  /// No description provided for @restoreEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get restoreEvent;
+
   /// No description provided for @clearEventFilters.
   ///
   /// In en, this message translates to:
@@ -3359,7 +3443,7 @@ abstract class AppLocalizations {
   /// No description provided for @accessoryTitle.
   ///
   /// In en, this message translates to:
-  /// **'Immobilizer relay'**
+  /// **'Immobilization'**
   String get accessoryTitle;
 
   /// No description provided for @accessoryVerified.

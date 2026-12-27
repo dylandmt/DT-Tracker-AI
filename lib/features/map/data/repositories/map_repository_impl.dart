@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dartz/dartz.dart';
 
 import '../../../../core/errors/exceptions.dart';
@@ -89,17 +91,19 @@ class MapRepositoryImpl implements MapRepository {
 
     yield* mapDataSource
         .watchVehicleLocation(vehicleId)
-        .map<Either<Failure, VehicleLocationEntity>>(
-          (location) => Right(location),
-        )
-        .handleError((error) {
-          if (error is AuthException) {
-            return Left(AuthFailure(message: error.message));
-          } else if (error is ServerException) {
-            return Left(ServerFailure(message: error.message));
-          }
-          return Left(UnknownFailure(message: error.toString()));
-        });
+        .transform(
+          StreamTransformer.fromHandlers(
+            handleData: (location, sink) => sink.add(Right(location)),
+            handleError: (error, stack, sink) {
+              final failure = switch (error) {
+                AuthException() => AuthFailure(message: error.message),
+                ServerException() => ServerFailure(message: error.message),
+                _ => UnknownFailure(message: error.toString()),
+              };
+              sink.add(Left(failure));
+            },
+          ),
+        );
   }
 
   @override

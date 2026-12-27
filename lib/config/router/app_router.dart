@@ -19,6 +19,7 @@ import '../../features/map/presentation/pages/map_page.dart';
 import '../../features/geofences/presentation/bloc/geofence_bloc.dart';
 import '../../features/geofences/presentation/pages/geofence_form_page.dart';
 import '../../features/geofences/presentation/pages/geofences_page.dart';
+import '../../features/events/data/datasources/alert_deletion_api.dart';
 import '../../features/events/presentation/bloc/events_bloc.dart';
 import '../../features/events/presentation/pages/events_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
@@ -162,7 +163,7 @@ class AppRouter {
         name: RouteConstants.alertsName,
         builder: (context, state) => BlocProvider(
           create: (_) => sl<EventsBloc>(),
-          child: const EventsPage(),
+          child: EventsPage(deleteAlerts: sl<AlertDeletionApi>().delete),
         ),
       ),
       GoRoute(

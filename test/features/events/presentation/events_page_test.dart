@@ -19,17 +19,20 @@ class _Vehicles extends Mock implements VehicleRepository {}
 
 void main() {
   late _Events events;
+  late List<List<String>> deleted;
+  bool failDelete = false;
   late _Vehicles vehicles;
   final today = DateUtils.dateOnly(DateTime.now());
   TrackerEventEntity event(
     String id, {
     String status = 'new',
+    String type = 'unknown',
     DateTime? time,
   }) => TrackerEventEntity(
     id: id,
-    type: 'unknown',
+    type: type,
     status: status,
-    isRead: status == 'read',
+    isRead: status != 'new',
     vehicleId: id,
     vehicleName: 'Saved $id',
     trackerId: 'tracker',
@@ -41,6 +44,8 @@ void main() {
 
   setUp(() {
     events = _Events();
+    deleted = [];
+    failDelete = false;
     vehicles = _Vehicles();
     when(vehicles.watchVehicles).thenAnswer(
       (_) => Stream.value(
@@ -76,7 +81,12 @@ void main() {
             markEventAsRead: MarkEventAsRead(events),
             archiveEvent: ArchiveEvent(events),
           ),
-          child: const EventsPage(),
+          child: EventsPage(
+            deleteAlerts: (ids) async {
+              deleted.add(ids);
+              if (failDelete) throw StateError('failed');
+            },
+          ),
         ),
       ),
     );
@@ -140,4 +150,89 @@ void main() {
     verify(() => events.archive('a')).called(1);
     verifyNever(() => events.markAsRead(any()));
   });
+
+  Future<void> select(WidgetTester tester, String filter, String option) async {
+    await tester.tap(find.byTooltip(filter));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(CheckedPopupMenuItem<String>, option));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('filters by type and status, restores, and resets to active', (
+    tester,
+  ) async {
+    await pump(tester, [
+      event('a'),
+      event('b', status: 'archived', type: 'geofence_exit'),
+      event('c', status: 'archived'),
+    ]);
+    await select(tester, 'Status', 'Archived');
+    await select(tester, 'Event type', 'Geofence exited');
+    expect(find.text('Saved b'), findsOneWidget);
+    expect(find.text('Saved c'), findsNothing);
+    await tester.tap(find.byTooltip('Restore'));
+    await tester.pumpAndSettle();
+    verify(() => events.markAsRead(['b'])).called(1);
+    await tester.tap(find.text('Clear filters'));
+    await tester.pumpAndSettle();
+    expect(find.text('Active'), findsOneWidget);
+    expect(find.text('All types'), findsOneWidget);
+    expect(find.text('Blue Van'), findsOneWidget);
+    expect(find.text('Saved b'), findsNothing);
+    expect(deleted, isEmpty);
+  });
+
+  testWidgets(
+    'clear results confirms only matching alerts and supports cancel',
+    (tester) async {
+      await pump(tester, [
+        event('a'),
+        event('b'),
+        event('c', status: 'read'),
+        event('d', status: 'archived'),
+      ]);
+      await tester.enterText(find.byType(TextField), 'saved');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Clear results (2)'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('cannot be undone'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(deleted, isEmpty);
+      await tester.tap(find.byTooltip('Clear results (2)'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete permanently'));
+      await tester.pumpAndSettle();
+      expect(deleted, [
+        ['b', 'c'],
+      ]);
+      expect(find.byType(AlertDialog), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'individual deletion does not mark read and blocks retry on failure',
+    (tester) async {
+      failDelete = true;
+      await pump(tester, [event('a'), event('b')]);
+      await tester.tap(find.byTooltip('Delete alert').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Delete alert (1)'), findsOneWidget);
+      await tester.tap(find.text('Delete permanently'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Some alerts may remain'), findsOneWidget);
+      expect(deleted, [
+        ['a'],
+      ]);
+      verifyNever(() => events.markAsRead(any()));
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Delete permanently'),
+            )
+            .onPressed,
+        isNull,
+      );
+    },
+  );
 }

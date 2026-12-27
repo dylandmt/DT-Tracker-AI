@@ -39,6 +39,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String get eventDate => 'Filter by date';
 
   @override
+  String get clearEventResults => 'Clear results';
+
+  @override
+  String get deleteEvent => 'Delete alert';
+
+  @override
+  String get deleteEventWarning =>
+      'These alerts will be permanently deleted from your account on all devices. This cannot be undone.';
+
+  @override
+  String get deleteEventConfirm => 'Delete permanently';
+
+  @override
+  String get deleteEventFailed =>
+      'Some alerts may remain. Close and review the list.';
+
+  @override
+  String get eventStatus => 'Status';
+
+  @override
+  String get eventType => 'Event type';
+
+  @override
+  String get allEventStatuses => 'All statuses';
+
+  @override
+  String get activeEvents => 'Active';
+
+  @override
+  String get unreadEvents => 'Unread';
+
+  @override
+  String get readEvents => 'Read';
+
+  @override
+  String get archivedEvents => 'Archived';
+
+  @override
+  String get allEventTypes => 'All types';
+
+  @override
+  String get restoreEvent => 'Restore';
+
+  @override
   String get clearEventFilters => 'Clear filters';
 
   @override
@@ -1844,7 +1888,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'More than 240 geofences are assigned. Contact support to review the assignments.';
 
   @override
-  String get accessoryTitle => 'Immobilizer relay';
+  String get accessoryTitle => 'Immobilization';
 
   @override
   String get accessoryVerified => 'Installed and verified';

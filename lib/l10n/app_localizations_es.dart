@@ -40,6 +40,50 @@ class AppLocalizationsEs extends AppLocalizations {
   String get eventDate => 'Filtrar por fecha';
 
   @override
+  String get clearEventResults => 'Limpiar resultados';
+
+  @override
+  String get deleteEvent => 'Eliminar alerta';
+
+  @override
+  String get deleteEventWarning =>
+      'Estas alertas se eliminarán definitivamente de tu cuenta en todos tus dispositivos. No se puede deshacer.';
+
+  @override
+  String get deleteEventConfirm => 'Eliminar definitivamente';
+
+  @override
+  String get deleteEventFailed =>
+      'No se pudo confirmar la eliminación completa. Cierra y revisa la lista.';
+
+  @override
+  String get eventStatus => 'Estado';
+
+  @override
+  String get eventType => 'Tipo de alerta';
+
+  @override
+  String get allEventStatuses => 'Todos los estados';
+
+  @override
+  String get activeEvents => 'Activas';
+
+  @override
+  String get unreadEvents => 'No leídas';
+
+  @override
+  String get readEvents => 'Leídas';
+
+  @override
+  String get archivedEvents => 'Archivadas';
+
+  @override
+  String get allEventTypes => 'Todos los tipos';
+
+  @override
+  String get restoreEvent => 'Restaurar';
+
+  @override
   String get clearEventFilters => 'Quitar filtros';
 
   @override
@@ -1879,7 +1923,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Hay más de 240 geocercas asociadas. Contacta con soporte para revisar las asociaciones.';
 
   @override
-  String get accessoryTitle => 'Relevador de inmovilización';
+  String get accessoryTitle => 'Inmovilización';
 
   @override
   String get accessoryVerified => 'Instalado y verificado';

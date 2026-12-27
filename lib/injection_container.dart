@@ -82,6 +82,7 @@ import 'features/geofences/domain/repositories/geofence_repository.dart';
 import 'features/geofences/domain/usecases/geofence_usecases.dart';
 import 'features/geofences/presentation/bloc/geofence_bloc.dart';
 import 'features/events/data/datasources/event_remote_datasource.dart';
+import 'features/events/data/datasources/alert_deletion_api.dart';
 import 'features/events/data/repositories/event_repository_impl.dart';
 import 'features/events/domain/repositories/event_repository.dart';
 import 'features/events/domain/usecases/event_usecases.dart';
@@ -470,6 +471,7 @@ Future<void> initializeDependencies() async {
   );
   sl.registerLazySingleton(() => WatchEvents(sl()));
   sl.registerLazySingleton(() => MarkEventAsRead(sl()));
+  sl.registerFactory(() => AlertDeletionApi(sl()));
   sl.registerLazySingleton(() => ArchiveEvent(sl()));
   sl.registerFactory(
     () => EventsBloc(

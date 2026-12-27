@@ -9,9 +9,12 @@ import '../../../vehicles/domain/entities/vehicle.dart';
 import '../../domain/entities/tracker_event.dart';
 import '../bloc/events_bloc.dart';
 import '../utils/localized_tracker_event.dart';
+import 'delete_alerts_dialog.dart';
 
 class EventsPage extends StatefulWidget {
-  const EventsPage({super.key});
+  const EventsPage({super.key, required this.deleteAlerts});
+
+  final Future<void> Function(List<String>) deleteAlerts;
 
   @override
   State<EventsPage> createState() => _EventsPageState();
@@ -20,6 +23,30 @@ class EventsPage extends StatefulWidget {
 class _EventsPageState extends State<EventsPage> {
   final _search = TextEditingController();
   DateTime? _date;
+  String _status = 'active';
+  String _kind = '';
+
+  void _confirmDelete(Iterable<String> ids) {
+    // Snapshot the exact results before live updates can change the list.
+    final confirmed = List<String>.unmodifiable(ids);
+    if (confirmed.isEmpty) return;
+    FocusScope.of(context).unfocus();
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) =>
+          DeleteAlertsDialog(ids: confirmed, deleteAlerts: widget.deleteAlerts),
+    );
+  }
+
+  bool _matches(TrackerEventEntity item) {
+    if (_kind.isNotEmpty && item.type != _kind) return false;
+    return switch (_status) {
+      'all' => true,
+      'active' => item.status != 'archived',
+      _ => item.status == _status,
+    };
+  }
 
   @override
   void initState() {
@@ -46,7 +73,11 @@ class _EventsPageState extends State<EventsPage> {
 
   void _clear() {
     _search.clear();
-    setState(() => _date = null);
+    setState(() {
+      _date = null;
+      _status = 'active';
+      _kind = '';
+    });
   }
 
   Future<void> _refresh() async {
@@ -63,7 +94,11 @@ class _EventsPageState extends State<EventsPage> {
     builder: (context, state) {
       final l = context.l10n;
       final query = _search.text.trim().toLowerCase();
-      final active = query.isNotEmpty || _date != null;
+      final active =
+          query.isNotEmpty ||
+          _date != null ||
+          _status != 'active' ||
+          _kind.isNotEmpty;
       String name(TrackerEventEntity event) =>
           state.vehicles[event.vehicleId]?.name ??
           event.vehicleName ??
@@ -71,6 +106,7 @@ class _EventsPageState extends State<EventsPage> {
       final items = state.events
           .where(
             (item) =>
+                _matches(item) &&
                 name(item).toLowerCase().contains(query) &&
                 (_date == null ||
                     DateUtils.isSameDay(item.occurredAt.toLocal(), _date)),
@@ -78,12 +114,21 @@ class _EventsPageState extends State<EventsPage> {
           .toList();
       final unread = [
         for (final item in items)
-          if (!item.isRead) item.id,
+          if (!item.isRead && item.status != 'archived') item.id,
       ];
       return Scaffold(
         appBar: AppBar(
           title: Text(l.events),
           actions: [
+            if (items.isNotEmpty)
+              IconButton(
+                tooltip: '${l.clearEventResults} (${items.length})',
+                onPressed: () => _confirmDelete(items.map((item) => item.id)),
+                icon: Badge.count(
+                  count: items.length,
+                  child: const Icon(Icons.delete_sweep_outlined),
+                ),
+              ),
             if (unread.isNotEmpty)
               IconButton(
                 tooltip: l.markEventsRead,
@@ -126,6 +171,40 @@ class _EventsPageState extends State<EventsPage> {
                       tooltip: l.eventDate,
                       onPressed: _pickDate,
                       icon: const Icon(Icons.calendar_month_outlined),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _EventFilter(
+                        label: l.eventStatus,
+                        value: _status,
+                        options: {
+                          'all': l.allEventStatuses,
+                          'active': l.activeEvents,
+                          'new': l.unreadEvents,
+                          'read': l.readEvents,
+                          'archived': l.archivedEvents,
+                        },
+                        onChanged: (value) => setState(() => _status = value),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _EventFilter(
+                        label: l.eventType,
+                        value: _kind,
+                        options: {
+                          '': l.allEventTypes,
+                          'geofence_enter': l.geofenceEnterEventTitle,
+                          'geofence_exit': l.geofenceExitEventTitle,
+                        },
+                        onChanged: (value) => setState(() => _kind = value),
+                      ),
                     ),
                   ],
                 ),
@@ -206,6 +285,7 @@ class _EventsPageState extends State<EventsPage> {
                               return _EventTile(
                                 key: ValueKey(event.id),
                                 event: event,
+                                onDelete: () => _confirmDelete([event.id]),
                                 name: name(event),
                                 vehicle: state.vehicles[event.vehicleId],
                               );
@@ -224,7 +304,50 @@ class _EventsPageState extends State<EventsPage> {
   );
 }
 
+class _EventFilter extends StatelessWidget {
+  const _EventFilter({
+    required this.label,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+  });
+
+  final String label;
+  final String value;
+  final Map<String, String> options;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<String>(
+    tooltip: label,
+    initialValue: value,
+    onSelected: onChanged,
+    itemBuilder: (_) => [
+      for (final entry in options.entries)
+        CheckedPopupMenuItem(
+          value: entry.key,
+          checked: entry.key == value,
+          child: Text(entry.value),
+        ),
+    ],
+    child: InputDecorator(
+      decoration: InputDecoration(
+        labelText: label,
+        isDense: true,
+        suffixIcon: const Icon(Icons.expand_more),
+      ),
+      child: Text(
+        options[value]!,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: Theme.of(context).textTheme.bodyMedium,
+      ),
+    ),
+  );
+}
+
 class _EventTile extends StatelessWidget {
+  final VoidCallback onDelete;
   final TrackerEventEntity event;
   final String name;
   final VehicleEntity? vehicle;
@@ -232,6 +355,7 @@ class _EventTile extends StatelessWidget {
   const _EventTile({
     super.key,
     required this.event,
+    required this.onDelete,
     required this.name,
     required this.vehicle,
   });
@@ -242,6 +366,7 @@ class _EventTile extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final content = localizedTrackerEvent(l, event, vehicleName: name);
+    final archived = event.status == 'archived';
     final photo = vehicle?.imageUrls.firstOrNull;
     final location = event.location;
     final fallback = Icon(
@@ -262,12 +387,12 @@ class _EventTile extends StatelessWidget {
         expandedCrossAxisAlignment: CrossAxisAlignment.start,
         expandedAlignment: AlignmentDirectional.centerStart,
         onExpansionChanged: (open) {
-          if (open && !event.isRead) {
+          if (open && !archived && !event.isRead) {
             context.read<EventsBloc>().add(EventReadRequested([event.id]));
           }
         },
         leading: Badge(
-          isLabelVisible: !event.isRead,
+          isLabelVisible: !archived && !event.isRead,
           backgroundColor: colors.primary,
           child: ClipOval(
             child: Container(
@@ -321,11 +446,26 @@ class _EventTile extends StatelessWidget {
             ),
           ],
         ),
-        trailing: IconButton(
-          tooltip: l.archiveEvent,
-          icon: const Icon(Icons.archive_outlined),
-          onPressed: () =>
-              context.read<EventsBloc>().add(EventArchiveRequested(event.id)),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: archived ? l.restoreEvent : l.archiveEvent,
+              icon: Icon(
+                archived ? Icons.unarchive_outlined : Icons.archive_outlined,
+              ),
+              onPressed: () => context.read<EventsBloc>().add(
+                archived
+                    ? EventReadRequested([event.id])
+                    : EventArchiveRequested(event.id),
+              ),
+            ),
+            IconButton(
+              tooltip: l.deleteEvent,
+              onPressed: onDelete,
+              icon: Icon(Icons.delete_outline, color: colors.error),
+            ),
+          ],
         ),
         children: [
           const Divider(),

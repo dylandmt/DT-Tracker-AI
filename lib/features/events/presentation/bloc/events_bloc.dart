@@ -66,7 +66,7 @@ class EventsBloc extends Bloc<EventsEvent, EventsState> {
   void _updated(EventsUpdated event, Emitter<EventsState> emit) => emit(
     state.copyWith(
       isLoading: false,
-      events: event.events?.where((item) => item.status != 'archived').toList(),
+      events: event.events,
       loadFailed: event.error != null,
     ),
   );

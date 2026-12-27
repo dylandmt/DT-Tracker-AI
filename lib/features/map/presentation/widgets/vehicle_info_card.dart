@@ -6,6 +6,7 @@ import '../../../../core/design/dt_design_tokens.dart';
 import '../../../../core/utils/extensions.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/vehicle_location.dart';
+import '../utils/tracker_status_label.dart';
 
 enum VehicleSheetStage { compact, intermediate, expanded }
 
@@ -129,13 +130,6 @@ class _VehicleInfoCardState extends State<VehicleInfoCard> {
                     const SizedBox(height: DTSpacing.md),
                     _primaryActions(context, l10n),
                     const SizedBox(height: DTSpacing.md),
-                    Text(
-                      l10n.tracker,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: DTSpacing.sm),
-                    _trackerDetails(context, l10n),
-                    const SizedBox(height: DTSpacing.md),
                     _quickActions(context, l10n),
                   ],
                 ],
@@ -176,7 +170,7 @@ class _VehicleInfoCardState extends State<VehicleInfoCard> {
       ),
       DTStatusPill(
         status: _designStatus(widget.vehicle),
-        label: _statusLabel(l10n, widget.vehicle),
+        label: trackerStatusLabel(l10n, widget.vehicle),
       ),
       if (widget.onClose != null)
         IconButton(
@@ -296,102 +290,6 @@ class _VehicleInfoCardState extends State<VehicleInfoCard> {
     ],
   );
 
-  Widget _trackerDetails(BuildContext context, AppLocalizations l10n) {
-    final vehicle = widget.vehicle;
-    final readings = vehicle.readings;
-    final rows = [
-      (Icons.gps_fixed, l10n.tracker, vehicle.trackerId),
-      (Icons.wifi_outlined, l10n.tracking, _statusLabel(l10n, vehicle)),
-      if (vehicle.lastCommunicationAt case final at?) ...[
-        (
-          Icons.schedule_outlined,
-          l10n.trackerContact,
-          at.localizedTimeAgo(context),
-        ),
-        (
-          Icons.verified_user_outlined,
-          l10n.trackerAuthentication,
-          vehicle.lastAuthenticatedAt?.localizedTimeAgo(context) ?? '—',
-        ),
-        (
-          Icons.monitor_heart_outlined,
-          l10n.trackerHeartbeat,
-          vehicle.lastHeartbeatAt?.localizedTimeAgo(context) ?? '—',
-        ),
-        (
-          Icons.location_on_outlined,
-          l10n.trackerPosition,
-          vehicle.hasFixTime
-              ? vehicle.lastUpdate.localizedTimeAgo(context)
-              : '—',
-        ),
-      ],
-      if (readings?.externalVolts case final volts?)
-        (
-          Icons.power_outlined,
-          l10n.trackerExternalVolts,
-          '${volts.toStringAsFixed(2)} V',
-        ),
-      if (readings?.gsm case final signal?)
-        (
-          Icons.signal_cellular_alt,
-          l10n.trackerGsm,
-          '${signal.toStringAsFixed(0)} /33',
-        ),
-      if (readings?.mileageKm case final distance?)
-        (
-          Icons.route_outlined,
-          l10n.trackerMileageKm,
-          '${distance.toStringAsFixed(1)} km',
-        ),
-      if (readings?.altitudeMeters case final altitude?)
-        (
-          Icons.terrain_outlined,
-          l10n.trackerAltitudeMeters,
-          '${altitude.toStringAsFixed(0)} m',
-        ),
-      if (readings?.headingDegrees case final heading?)
-        (
-          Icons.explore_outlined,
-          l10n.trackerHeadingDegrees,
-          '${heading.toStringAsFixed(0)}°',
-        ),
-    ];
-    return DTGlassCard(
-      child: Column(
-        children: [
-          for (final (index, (icon, label, value)) in rows.indexed) ...[
-            if (index > 0) const Divider(height: DTSpacing.lg),
-            _detailRow(context, icon, label, value),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _detailRow(
-    BuildContext context,
-    IconData icon,
-    String label,
-    String value,
-  ) => Row(
-    children: [
-      Icon(icon, size: 18, color: context.dtColors.textSecondary),
-      const SizedBox(width: DTSpacing.xs),
-      Expanded(
-        child: Text(label, style: Theme.of(context).textTheme.bodyMedium),
-      ),
-      const SizedBox(width: DTSpacing.xs),
-      Expanded(
-        child: Text(
-          value,
-          textAlign: TextAlign.end,
-          style: Theme.of(context).textTheme.labelMedium,
-        ),
-      ),
-    ],
-  );
-
   Widget _quickActions(BuildContext context, AppLocalizations l10n) {
     final actions = <Widget>[
       if (widget.onLiveTracking != null)
@@ -457,16 +355,6 @@ class _VehicleInfoCardState extends State<VehicleInfoCard> {
             errorWidget: (_, _, _) => const Icon(Icons.directions_car_outlined),
           ),
   );
-
-  String _statusLabel(AppLocalizations l10n, VehicleLocationEntity vehicle) =>
-      switch (vehicle.connection) {
-        TrackerConnection.resting => l10n.trackerResting,
-        TrackerConnection.delayed => l10n.trackerDelayed,
-        TrackerConnection.connected => l10n.online,
-        TrackerConnection.moving => l10n.moving,
-        TrackerConnection.stationary => l10n.idle,
-        TrackerConnection.offline => l10n.offline,
-      };
 
   DTVehicleStatus _designStatus(VehicleLocationEntity vehicle) =>
       switch (vehicle.status) {

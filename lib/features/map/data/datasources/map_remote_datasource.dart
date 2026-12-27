@@ -296,12 +296,12 @@ class MapRemoteDataSourceImpl implements MapRemoteDataSource {
     StreamSubscription? trackerSubscription;
     Map<String, dynamic>? vehicleInfo;
 
-    // First get and watch vehicle data
-    _vehiclesCollection
+    final vehicleSubscription = _vehiclesCollection
         .doc(vehicleId)
         .snapshots()
         .listen(
           (vehicleDoc) {
+            trackerSubscription?.cancel();
             if (!vehicleDoc.exists) {
               controller.addError(
                 const ServerException(message: 'Vehicle not found'),
@@ -332,9 +332,6 @@ class MapRemoteDataSourceImpl implements MapRemoteDataSource {
               'trackerId': trackerId,
             };
 
-            // Cancel old subscription if tracker changed
-            trackerSubscription?.cancel();
-
             // Subscribe to new tracker
             trackerSubscription = _trackerLiveRef(trackerId).onValue.listen(
               (event) {
@@ -355,6 +352,10 @@ class MapRemoteDataSourceImpl implements MapRemoteDataSource {
                       trackerLiveData: trackerData,
                     ),
                   );
+                } else {
+                  controller.addError(
+                    const ServerException(message: 'Tracker data not found'),
+                  );
                 }
               },
               onError: (error) {
@@ -367,14 +368,18 @@ class MapRemoteDataSourceImpl implements MapRemoteDataSource {
             );
           },
           onError: (error) {
+            trackerSubscription?.cancel();
             controller.addError(
               ServerException(message: 'Failed to watch vehicle: $error'),
             );
           },
         );
 
-    controller.onCancel = () {
-      trackerSubscription?.cancel();
+    controller.onCancel = () async {
+      await Future.wait([
+        vehicleSubscription.cancel(),
+        if (trackerSubscription != null) trackerSubscription!.cancel(),
+      ]);
     };
 
     return controller.stream;

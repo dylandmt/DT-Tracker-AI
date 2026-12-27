@@ -44,20 +44,20 @@ class VehicleDetailsCard extends StatelessWidget {
     String value,
   ) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Icon(icon, size: 18, color: context.dtColors.textSecondary),
         const SizedBox(width: DTSpacing.xs),
         Expanded(
           child: Text(
             label,
+            textAlign: TextAlign.start,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: context.dtColors.textSecondary,
             ),
           ),
         ),
         const SizedBox(width: DTSpacing.xs),
-        Flexible(
+        Expanded(
           child: Text(
             value,
             textAlign: TextAlign.end,

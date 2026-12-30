@@ -998,6 +998,78 @@ abstract class AppLocalizations {
   /// **'Unable to change vehicle state'**
   String get unableToChangeVehicleState;
 
+  /// No description provided for @subscriptionActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get subscriptionActive;
+
+  /// No description provided for @subscriptionExpiring.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiring soon'**
+  String get subscriptionExpiring;
+
+  /// No description provided for @subscriptionPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get subscriptionPending;
+
+  /// No description provided for @subscriptionGrace.
+  ///
+  /// In en, this message translates to:
+  /// **'Grace period'**
+  String get subscriptionGrace;
+
+  /// No description provided for @subscriptionExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get subscriptionExpired;
+
+  /// No description provided for @subscriptionSuspended.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspended'**
+  String get subscriptionSuspended;
+
+  /// No description provided for @subscriptionBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get subscriptionBlocked;
+
+  /// No description provided for @subscriptionUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription details unavailable'**
+  String get subscriptionUnknown;
+
+  /// No description provided for @subscriptionPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid from {fromDate} to {toDate}'**
+  String subscriptionPeriod(Object fromDate, Object toDate);
+
+  /// No description provided for @subscriptionGraceEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Grace period ends {date}'**
+  String subscriptionGraceEnd(Object date);
+
+  /// No description provided for @subscriptionRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 day left} other{{days} days left}}'**
+  String subscriptionRemaining(num days);
+
+  /// No description provided for @subscriptionToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Less than a day left'**
+  String get subscriptionToday;
+
   /// No description provided for @vehiclePlan.
   ///
   /// In en, this message translates to:

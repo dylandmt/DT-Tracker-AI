@@ -177,7 +177,12 @@ class _HomeDashboardPageState extends State<HomeDashboardPage> {
                 icon: const Icon(Icons.notifications_none_outlined),
               ),
               const SizedBox(width: DTSpacing.xs),
-              _profileAvatar(context, user?.photoUrl),
+              IconButton(
+                tooltip: context.l10n.profile,
+                onPressed: () => context.push(RouteConstants.profile),
+                padding: const EdgeInsets.all(3),
+                icon: _profileAvatar(context, user?.photoUrl),
+              ),
             ],
           ),
           const SizedBox(height: DTSpacing.xs),

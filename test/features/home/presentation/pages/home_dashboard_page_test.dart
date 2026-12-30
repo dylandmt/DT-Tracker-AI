@@ -1,4 +1,5 @@
 import 'package:dartz/dartz.dart';
+import 'package:dt_tracker_ai/core/constants/route_constants.dart';
 import 'package:dt_tracker_ai/core/errors/failures.dart';
 import 'package:dt_tracker_ai/core/theme/app_theme.dart';
 import 'package:dt_tracker_ai/features/auth/presentation/bloc/auth_bloc.dart';
@@ -12,6 +13,7 @@ import 'package:dt_tracker_ai/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockAuthBloc extends Mock implements AuthBloc {}
@@ -47,6 +49,47 @@ void main() {
   });
 
   tearDown(() async => sl.reset());
+
+  testWidgets('avatar opens profile without a photo and back returns home', (
+    tester,
+  ) async {
+    final router = GoRouter(
+      initialLocation: RouteConstants.homeDashboard,
+      routes: [
+        GoRoute(
+          path: RouteConstants.homeDashboard,
+          builder: (_, _) => const HomeDashboardPage(),
+        ),
+        GoRoute(
+          path: RouteConstants.profile,
+          builder: (_, _) => const Scaffold(body: Text('Profile page')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MultiBlocProvider(
+        providers: [
+          BlocProvider<AuthBloc>.value(value: authBloc),
+          BlocProvider<SelectedVehicleCubit>.value(value: selectedVehicleCubit),
+        ],
+        child: MaterialApp.router(
+          routerConfig: router,
+          theme: AppTheme.lightTheme,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Profile'), findsOneWidget);
+    await tester.tap(find.byType(CircleAvatar));
+    await tester.pumpAndSettle();
+    expect(find.text('Profile page'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeDashboardPage), findsOneWidget);
+  });
 
   testWidgets('shows the approved empty vehicle state when no vehicles exist', (
     tester,

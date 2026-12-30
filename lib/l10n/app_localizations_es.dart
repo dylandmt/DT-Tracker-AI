@@ -506,6 +506,54 @@ class AppLocalizationsEs extends AppLocalizations {
   String get unableToChangeVehicleState => 'No se pudo cambiar el estado';
 
   @override
+  String get subscriptionActive => 'Activa';
+
+  @override
+  String get subscriptionExpiring => 'Por vencer';
+
+  @override
+  String get subscriptionPending => 'Pendiente';
+
+  @override
+  String get subscriptionGrace => 'Período de gracia';
+
+  @override
+  String get subscriptionExpired => 'Vencida';
+
+  @override
+  String get subscriptionSuspended => 'Suspendida';
+
+  @override
+  String get subscriptionBlocked => 'Bloqueada';
+
+  @override
+  String get subscriptionUnknown => 'Datos de suscripción no disponibles';
+
+  @override
+  String subscriptionPeriod(Object fromDate, Object toDate) {
+    return 'Vigencia del $fromDate al $toDate';
+  }
+
+  @override
+  String subscriptionGraceEnd(Object date) {
+    return 'Fin del período de gracia el $date';
+  }
+
+  @override
+  String subscriptionRemaining(num days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Quedan $days días',
+      one: 'Queda 1 día',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get subscriptionToday => 'Queda menos de un día';
+
+  @override
   String get vehiclePlan => 'Plan';
 
   @override

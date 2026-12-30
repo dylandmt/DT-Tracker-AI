@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../domain/entities/deletion_intent.dart';
+import '../../domain/entities/tracker_subscription.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../config/environment/environment.dart';
 import '../models/tracker_info_model.dart';
@@ -256,6 +257,23 @@ class TrackerBackendDataSource {
       '/vehicles/$vehicleId/relay-commands',
       body: {'desiredState': desiredState, 'pin': pin},
     );
+  }
+
+  Future<TrackerSubscription?> getSubscription(
+    String vehicleId,
+    String trackerId,
+  ) async {
+    final owner = _auth.currentUser?.uid;
+    if (owner == null) {
+      throw const AuthException(message: 'User not authenticated');
+    }
+    final response = await _send(
+      '/vehicles/${Uri.encodeComponent(vehicleId)}/subscription',
+      method: 'GET',
+      expectedOwner: owner,
+    ).timeout(const Duration(seconds: 15));
+    if (_auth.currentUser?.uid != owner) return null;
+    return TrackerSubscription.fromResponse(response, trackerId);
   }
 
   Future<Map<String, dynamic>> getRelayAccessory(String vehicleId) => _get(

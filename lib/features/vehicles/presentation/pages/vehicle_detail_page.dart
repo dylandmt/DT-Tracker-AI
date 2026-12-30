@@ -237,6 +237,14 @@ class _VehicleDetailPageState extends State<VehicleDetailPage> {
                                       return TrackerStatusCard(
                                         vehicle: vehicle,
                                         trackerStatus: _trackerStatus,
+                                        loadSubscription: vehicle.hasTracker
+                                            ? () =>
+                                                  sl<TrackerBackendDataSource>()
+                                                      .getSubscription(
+                                                        vehicle.id,
+                                                        vehicle.trackerId!,
+                                                      )
+                                            : null,
                                         connection: connection,
                                         isLoading: trackerState.isLoading,
                                         onLinkTracker: () async {
@@ -395,20 +403,6 @@ class _VehicleDetailPageState extends State<VehicleDetailPage> {
               Text(
                 vehicle.fullDescription!,
                 style: Theme.of(context).textTheme.bodyMedium,
-              ),
-            ],
-            if (EnvironmentConfig.isDev && vehicle.plan != null) ...[
-              const SizedBox(height: DTSpacing.sm),
-              Text(
-                '${context.l10n.vehiclePlan}: ${switch (vehicle.plan) {
-                  VehiclePlan.essential => context.l10n.planEssential,
-                  VehiclePlan.protect => context.l10n.planProtect,
-                  VehiclePlan.total => context.l10n.planTotal,
-                  null => '',
-                }}',
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: context.dtColors.textSecondary,
-                ),
               ),
             ],
           ],

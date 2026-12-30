@@ -7,6 +7,8 @@ import '../../../map/domain/entities/vehicle_location.dart';
 import '../../../map/presentation/utils/tracker_status_label.dart';
 import '../../domain/entities/tracker_info.dart';
 import '../../domain/entities/vehicle.dart';
+import '../../domain/entities/tracker_subscription.dart';
+import 'tracker_plan_summary.dart';
 
 class TrackerStatusCard extends StatelessWidget {
   const TrackerStatusCard({
@@ -14,6 +16,7 @@ class TrackerStatusCard extends StatelessWidget {
     required this.vehicle,
     this.trackerStatus,
     this.connection,
+    this.loadSubscription,
     this.isLoading = false,
     this.onLinkTracker,
     this.onUnlinkTracker,
@@ -22,6 +25,7 @@ class TrackerStatusCard extends StatelessWidget {
   final VehicleEntity vehicle;
   final TrackerStatusEntity? trackerStatus;
   final TrackerConnection? connection;
+  final Future<TrackerSubscription?> Function()? loadSubscription;
   final bool isLoading;
   final VoidCallback? onLinkTracker;
   final VoidCallback? onUnlinkTracker;
@@ -149,6 +153,13 @@ class TrackerStatusCard extends StatelessWidget {
               ),
             ],
           ),
+          if (loadSubscription case final load?) ...[
+            const SizedBox(height: DTSpacing.md),
+            TrackerPlanSummary(
+              key: ValueKey((vehicle.id, vehicle.trackerId)),
+              load: load,
+            ),
+          ],
           if (status != null) ...[
             const SizedBox(height: DTSpacing.md),
             Divider(color: context.dtColors.border, height: 1),
